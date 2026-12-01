@@ -73,33 +73,29 @@ def _maybe_autostart_companion() -> None:
 
     companion_dir = Path(companion_dir_raw)
     entrypoint = companion_dir / "dist" / "index.js"
-    env_file = companion_dir / ".env"
-    if not entrypoint.exists() or not env_file.exists():
-        return
-
-    # Skip if DISCORD_CLIENT_ID is still placeholder or empty
-    try:
-        env_text = env_file.read_text(encoding="utf-8")
-        has_client_id = any(
-            line.strip().startswith("DISCORD_CLIENT_ID=")
-            and "YOUR_DISCORD_APPLICATION_ID" not in line
-            and len(line.strip().split("=", 1)[1].strip()) >= 17
-            for line in env_text.splitlines()
-        )
-        if not has_client_id:
-            return
-    except Exception:
+    # .env is optional: the companion ships a shared default Discord Application ID.
+    if not entrypoint.exists():
         return
 
     pid_file = _resolve_hermes_home() / "presence" / "companion.pid"
+    lock_file = pid_file.with_name("companion.lock")
     pid_file.parent.mkdir(parents=True, exist_ok=True)
-    if pid_file.exists():
+
+    for candidate in (lock_file, pid_file):
+        if not candidate.exists():
+            continue
         try:
-            existing_pid = int(pid_file.read_text(encoding="utf-8").strip())
-            if _is_pid_alive(existing_pid):
+            text = candidate.read_text(encoding="utf-8").strip()
+            if text.startswith("{"):
+                import json as _json
+
+                pid = int(_json.loads(text).get("pid", 0))
+            else:
+                pid = int(text)
+            if _is_pid_alive(pid):
                 return
         except Exception:
-            pass
+            continue
 
     try:
         kwargs: dict[str, Any] = {

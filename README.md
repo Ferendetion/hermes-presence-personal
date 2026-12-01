@@ -32,18 +32,14 @@
 
 ## 🚀 Install
 
-### ⭐ Recommended — let your agent do everything
-
-**Paste on your Agent (Hermes, or any agent with shell access).** It clones, installs, connects, and verifies — you touch nothing.
+### ⭐ Recommended — paste this on your Agent
 
 ```text
-Install my Discord presence companion end to end:
-1. git clone https://github.com/Ferendetion/hermes-presence-personal into a folder of your choice and cd into it.
-2. Run `npm install` — it builds the project, installs + enables the Hermes plugin (hermes-presence) and starts the companion in the background on its own.
-3. If the auto-start did not happen, run `npm run setup`.
-4. Verify: `hermes plugins list --plain --no-bundled` must list hermes-presence as enabled, and `node dist/index.js --dry-run --once` must print a presence payload.
-5. Make sure Discord Desktop is running, then report the folder you used, the plugin status, and the dry-run output. Do not ask me questions unless something fails.
+Clone https://github.com/Ferendetion/hermes-presence-personal anywhere and run `npm install` in it, then tell me the folder.
 ```
+
+That one line is the whole install: it builds, enables the Hermes plugin, starts the companion,
+and it relaunches by itself every time Hermes starts. Discord must be open.
 
 ### Or run it yourself
 
@@ -52,9 +48,6 @@ git clone https://github.com/Ferendetion/hermes-presence-personal
 cd hermes-presence-personal
 npm install
 ```
-
-`npm install` builds the project, installs + enables the Hermes plugin and starts the companion
-in the background — no PowerShell prompts, no answers to type.
 
 <details>
 <summary><b>Manual install / custom Hermes location</b></summary>

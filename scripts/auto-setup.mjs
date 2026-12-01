@@ -73,6 +73,17 @@ for (const file of fs.readdirSync(sourceDir)) {
 fs.writeFileSync(path.join(targetDir, 'companion-path.txt'), repoRoot, 'utf8');
 log(`plugin installed at ${targetDir}`);
 
+// .env is optional (a shared default Discord Application ID is built in); create it so the
+// file exists for anyone who later wants to tweak settings.
+const envPath = path.join(repoRoot, '.env');
+if (!fs.existsSync(envPath)) {
+  const example = path.join(repoRoot, '.env.example');
+  if (fs.existsSync(example)) {
+    fs.copyFileSync(example, envPath);
+    log('.env created from .env.example');
+  }
+}
+
 // 3. Enable the plugin (Hermes plugins are opt-in)
 const hermesBin = isWindows ? 'hermes.cmd' : 'hermes';
 const enable = run('hermes', ['plugins', 'enable', 'hermes-presence'], { cwd: repoRoot });

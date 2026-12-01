@@ -17,21 +17,62 @@ function isPidAlive(pid: number): boolean {
 }
 
 /** Refuse to run a second companion: two instances fight over the same Discord activity slot. */
-function enforceSingleInstance(presenceFile: string): boolean {
-  const pidFile = path.join(path.dirname(presenceFile), 'companion.pid');
+function enforceSingleInstance(presenceFile: string): { acquired: boolean; release: () => void } {
+  const dir = path.dirname(presenceFile);
+  const lockPath = path.join(dir, 'companion.lock');
+  const pidPath = path.join(dir, 'companion.pid');
+
+  const release = () => {
+    try {
+      fs.unlinkSync(lockPath);
+    } catch {
+      // Already gone
+    }
+  };
+
   try {
-    if (fs.existsSync(pidFile)) {
-      const pid = Number.parseInt(fs.readFileSync(pidFile, 'utf8').trim(), 10);
-      if (pid !== process.pid && isPidAlive(pid)) {
-        return false;
+    fs.mkdirSync(dir, { recursive: true });
+  } catch {
+    return { acquired: true, release: () => {} };
+  }
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      // 'wx' is an atomic exclusive create: only one process can win the lock.
+      const fd = fs.openSync(lockPath, 'wx');
+      fs.writeSync(fd, JSON.stringify({ pid: process.pid, startedAtMs: Date.now() }));
+      fs.closeSync(fd);
+      try {
+        fs.writeFileSync(pidPath, String(process.pid), 'utf8');
+      } catch {
+        // Non-fatal
+      }
+      return { acquired: true, release };
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== 'EEXIST') {
+        return { acquired: true, release: () => {} };
+      }
+      let holder = 0;
+      try {
+        const raw = JSON.parse(fs.readFileSync(lockPath, 'utf8')) as { pid?: number };
+        holder = typeof raw.pid === 'number' ? raw.pid : 0;
+      } catch {
+        holder = 0;
+      }
+      if (holder && holder !== process.pid && isPidAlive(holder)) {
+        return { acquired: false, release: () => {} };
+      }
+      // Stale lock from a crashed run
+      try {
+        fs.unlinkSync(lockPath);
+      } catch {
+        // Race with another starter; loop once more
       }
     }
-    fs.mkdirSync(path.dirname(pidFile), { recursive: true });
-    fs.writeFileSync(pidFile, String(process.pid), 'utf8');
-  } catch {
-    // Non-fatal: continue without locking
   }
-  return true;
+
+  return { acquired: false, release: () => {} };
 }
 
 function printHelp(): void {
@@ -84,7 +125,11 @@ async function main(): Promise<void> {
   const activityManager = new ActivityManager(config, logger);
   const rpcManager = new DiscordRpcManager(config, logger);
 
-  if (!config.dryRun && !enforceSingleInstance(config.presenceFile)) {
+  const lock = config.dryRun
+    ? { acquired: true, release: () => {} }
+    : enforceSingleInstance(config.presenceFile);
+
+  if (!lock.acquired) {
     logger.warn('Another hermes-presence companion is already running; exiting.');
     process.exit(0);
   }
@@ -118,9 +163,11 @@ async function main(): Promise<void> {
     logger.info(`Received ${signal}, shutting down`);
     clearInterval(timer);
     await rpcManager.stop();
+    lock.release();
     process.exit(0);
   };
 
+  process.on('exit', () => lock.release());
   process.on('SIGINT', () => {
     void shutdown('SIGINT');
   });
