@@ -26,6 +26,8 @@ export interface DisplayConfig {
   largeImageKey: string;
   largeImageText: string;
   smallImageKey: string;
+  modelIconsEnabled: boolean;
+  modelAssetMap: Record<string, string>;
   idleText: string;
   showElapsedTime: boolean;
   repoButtonLabel: string;

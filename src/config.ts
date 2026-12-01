@@ -27,6 +27,35 @@ function parseCsv(value: string | undefined): string[] {
     .filter((item) => item.length > 0);
 }
 
+function parseAssetMap(value: string | undefined): Record<string, string> {
+  if (!value || value.trim() === '') return {};
+  const trimmed = value.trim();
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      const out: Record<string, string> = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        if (typeof v === 'string' && v.trim() !== '') {
+          out[k.trim().toLowerCase()] = v.trim();
+        }
+      }
+      return out;
+    } catch {
+      return {};
+    }
+  }
+  const out: Record<string, string> = {};
+  for (const pair of trimmed.split(',')) {
+    const eqIdx = pair.indexOf('=');
+    if (eqIdx > 0) {
+      const k = pair.slice(0, eqIdx).trim().toLowerCase();
+      const v = pair.slice(eqIdx + 1).trim();
+      if (k && v) out[k] = v;
+    }
+  }
+  return out;
+}
+
 function parseLogLevel(value: string | undefined, fallback: LogLevel): LogLevel {
   const normalized = (value ?? '').trim().toLowerCase();
   if (normalized === 'debug' || normalized === 'info' || normalized === 'warn' || normalized === 'error') {
@@ -172,6 +201,8 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
       largeImageKey: (env.RPC_LARGE_IMAGE_KEY ?? 'hermes-mark').trim(),
       largeImageText: (env.RPC_LARGE_IMAGE_TEXT ?? 'Hermes Agent').trim(),
       smallImageKey: (env.RPC_SMALL_IMAGE_KEY ?? 'hermes-active').trim(),
+      modelIconsEnabled: parseBool(env.RPC_MODEL_ICONS_ENABLED, true),
+      modelAssetMap: parseAssetMap(env.RPC_MODEL_ASSET_MAP),
       idleText: (env.RPC_IDLE_TEXT ?? 'Idle — waiting for tasks').trim(),
       showElapsedTime: parseBool(env.RPC_SHOW_ELAPSED_TIME, true),
       repoButtonLabel: (env.RPC_REPO_BUTTON_LABEL ?? 'View Project').trim() || 'View Project',

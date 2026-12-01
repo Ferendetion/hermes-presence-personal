@@ -1,3 +1,4 @@
+import { resolveModelAsset } from './model-assets.js';
 import type { ActivitySnapshot, AppConfig, DiscordPresencePayload } from '../types.js';
 
 const DISCORD_FIELD_MAX = 128;
@@ -98,11 +99,22 @@ export function mapSnapshotToPresence(
     }
   }
 
-  if (display.smallImageKey && snapshot.kind !== 'idle') {
-    payload.smallImageKey = display.smallImageKey;
-    payload.smallImageText = truncateField(
-      snapshot.isLive ? 'Live hook connected' : 'SQLite monitor',
-    );
+  if (snapshot.kind !== 'idle') {
+    if (display.modelIconsEnabled && !privacy.hideModel && !privacy.stealthMode && (snapshot.model || snapshot.provider)) {
+      const modelAsset = resolveModelAsset(
+        snapshot.model,
+        snapshot.provider,
+        display.smallImageKey || 'hermes-active',
+        display.modelAssetMap,
+      );
+      payload.smallImageKey = modelAsset.key;
+      payload.smallImageText = truncateField(modelAsset.label);
+    } else if (display.smallImageKey) {
+      payload.smallImageKey = display.smallImageKey;
+      payload.smallImageText = truncateField(
+        snapshot.isLive ? 'Live hook connected' : 'SQLite monitor',
+      );
+    }
   }
 
   if (!privacy.hideRepo && !privacy.stealthMode && display.repoUrl) {

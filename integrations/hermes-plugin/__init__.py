@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -45,6 +46,77 @@ def _write_state(payload: dict[str, Any]) -> None:
 
 def _now_ms() -> int:
     return int(time.time() * 1000)
+
+
+def _is_pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _maybe_autostart_companion() -> None:
+    """Optionally start the Node.js Discord RPC companion in the background."""
+    if os.environ.get("HERMES_RPC_AUTOSTART", "1").strip().lower() in ("0", "false", "no"):
+        return
+
+    companion_dir_raw = os.environ.get("HERMES_RPC_COMPANION_DIR", "").strip()
+    if not companion_dir_raw:
+        marker = Path(__file__).parent / "companion-path.txt"
+        if marker.exists():
+            companion_dir_raw = marker.read_text(encoding="utf-8").strip()
+    if not companion_dir_raw:
+        return
+
+    companion_dir = Path(companion_dir_raw)
+    entrypoint = companion_dir / "dist" / "index.js"
+    env_file = companion_dir / ".env"
+    if not entrypoint.exists() or not env_file.exists():
+        return
+
+    # Skip if DISCORD_CLIENT_ID is still placeholder or empty
+    try:
+        env_text = env_file.read_text(encoding="utf-8")
+        has_client_id = any(
+            line.strip().startswith("DISCORD_CLIENT_ID=")
+            and "YOUR_DISCORD_APPLICATION_ID" not in line
+            and len(line.strip().split("=", 1)[1].strip()) >= 17
+            for line in env_text.splitlines()
+        )
+        if not has_client_id:
+            return
+    except Exception:
+        return
+
+    pid_file = _resolve_hermes_home() / "presence" / "companion.pid"
+    pid_file.parent.mkdir(parents=True, exist_ok=True)
+    if pid_file.exists():
+        try:
+            existing_pid = int(pid_file.read_text(encoding="utf-8").strip())
+            if _is_pid_alive(existing_pid):
+                return
+        except Exception:
+            pass
+
+    try:
+        kwargs: dict[str, Any] = {
+            "cwd": str(companion_dir),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+            "close_fds": True,
+        }
+        if os.name == "nt":
+            kwargs["creationflags"] = 0x08000000 | 0x00000008  # CREATE_NO_WINDOW | DETACHED_PROCESS
+        else:
+            kwargs["start_new_session"] = True
+        proc = subprocess.Popen(["node", str(entrypoint)], **kwargs)
+        pid_file.write_text(str(proc.pid), encoding="utf-8")
+    except Exception:
+        pass
 
 
 class _PresenceTracker:
@@ -111,6 +183,7 @@ class _PresenceTracker:
 
 def register(ctx: Any) -> None:
     tracker = _PresenceTracker()
+    _maybe_autostart_companion()
 
     def on_session_start(**kwargs: Any) -> None:
         tracker.started_at_ms = _now_ms()
@@ -190,6 +263,16 @@ def register(ctx: Any) -> None:
             platform=kwargs.get("platform"),
         )
 
+    def on_stream_start(**kwargs: Any) -> None:
+        tracker.emit(
+            event="on_stream_start",
+            activity="thinking",
+            session_id=kwargs.get("session_id"),
+            platform=kwargs.get("surface"),
+            model=kwargs.get("model"),
+            provider=kwargs.get("provider"),
+        )
+
     def agent_loop_stopped(**kwargs: Any) -> None:
         tracker.emit(
             event="agent_loop_stopped",
@@ -199,6 +282,7 @@ def register(ctx: Any) -> None:
 
     ctx.register_hook("on_session_start", on_session_start)
     ctx.register_hook("pre_api_request", pre_api_request)
+    ctx.register_hook("on_stream_start", on_stream_start)
     ctx.register_hook("pre_tool_call", pre_tool_call)
     ctx.register_hook("post_tool_call", post_tool_call)
     ctx.register_hook("api_request_error", api_request_error)

@@ -32,6 +32,12 @@ if ($confirm -notin @("y", "Y", "yes", "YES")) {
 New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
 Copy-Item -Path (Join-Path $SourceDir "*") -Destination $TargetDir -Force
 
+$autostart = Read-Host "Auto-start Discord RPC companion in the background whenever Hermes opens? (Y/n)"
+if ($autostart -in @("", "y", "Y", "yes", "YES")) {
+    Set-Content -Path (Join-Path $TargetDir "companion-path.txt") -Value $RepoRoot.Path -Encoding UTF8
+    Write-Host "Auto-start enabled (saved companion path to companion-path.txt)." -ForegroundColor Green
+}
+
 Write-Host ""
 Write-Host "Installed plugin to $TargetDir" -ForegroundColor Green
 Write-Host "Restart Hermes CLI or Gateway for the plugin to take effect."
