@@ -2,9 +2,13 @@
      role="img" aria-label="Discord Rich Presence card"
      font-family="'gg sans','Noto Sans',Helvetica,Arial,sans-serif">
 
+  <defs>
+    <clipPath id="avatarClip2"><rect x="16" y="48" width="100" height="100" rx="10"/></clipPath>
+    <clipPath id="modelClip"><circle cx="104" cy="142" r="15"/></clipPath>
+  </defs>
+
   <rect width="600" height="220" fill="#1e1f22"/>
 
-  <!-- top bar -->
   <text x="18" y="26" font-size="14" font-weight="500" fill="#dbdee1">Playing</text>
   <g fill="#949ba4">
     <circle cx="568" cy="20" r="2"/>
@@ -12,8 +16,7 @@
     <circle cx="584" cy="20" r="2"/>
   </g>
 
-  <!-- avatar -->
-  <clipPath id="avatarClip2"><rect x="16" y="48" width="100" height="100" rx="10"/></clipPath>
+  <!-- Hermes avatar -->
   <g clip-path="url(#avatarClip2)">
     <rect x="16" y="48" width="100" height="100" fill="#f5f5f5"/>
     <g transform="translate(66 98)" fill="none" stroke="#15161a" stroke-width="6"
@@ -23,44 +26,70 @@
     </g>
   </g>
 
-  <!-- activity badge -->
-  <circle cx="104" cy="140" r="17" fill="#5865f2" stroke="#1e1f22" stroke-width="3"/>
-  <path d="M97 131.5c2.3-.8 4.7-1.2 7-1.2s4.7.4 7 1.2c2 2.7 3.4 6 3.9 9.6-2.4 1.8-5 3-7.6 3.6l-1.5-2.4a12 12 0 0 1-3.6 0l-1.5 2.4c-2.6-.6-5.2-1.8-7.6-3.6.5-3.6 1.9-6.9 3.9-9.6z" fill="#fff"/>
-  <circle cx="100.5" cy="137.5" r="1.9" fill="#5865f2"/>
-  <circle cx="110.5" cy="137.5" r="1.9" fill="#5865f2"/>
+  <!-- small image: active model badge (no provider text) -->
+  <circle cx="104" cy="142" r="17" fill="#1e1f22"/>
+  <g clip-path="url(#modelClip)">
+    <circle cx="104" cy="142" r="15" fill="#4d6bfe"/>
+    <g stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round">
+      <path d="M97 144 C99.5 140.6 102.5 140.6 104.5 143.8"/>
+      <path d="M99.5 147.2 C101.5 145.2 104.9 145.2 109.5 146"/>
+    </g>
+  </g>
 
   <!-- text column -->
   <text x="132" y="82" font-size="17" font-weight="700" fill="#f2f3f5">Hermes Agent</text>
 
-  <!-- rotating status: no model / provider shown -->
+  <!-- rotating status (smooth cross-fade) -->
   <g transform="translate(132 110)" font-size="14" fill="#dbdee1">
     <g opacity="1">
-      <animate attributeName="opacity" dur="16s" repeatCount="indefinite"
-               keyTimes="0;0.20;0.25;0.95;1" values="1;1;0;0;1"/>
-      <circle cx="7" cy="-5" r="6" fill="#5865f2"/>
-      <text x="20" y="0">Running terminal command</text>
+      <animate attributeName="opacity" dur="20s" repeatCount="indefinite" calcMode="spline"
+               keyTimes="0;0.20;0.25;0.97;1"
+               keySplines="0.4 0 0.2 1;0.4 0 1 1;0.4 0 1 1;0.4 0 0.2 1"
+               values="1;1;0;0;1"/>
+      <circle cx="5" cy="-5" r="5" fill="#5865f2"/>
+      <text x="18" y="0">Running terminal command</text>
     </g>
     <g opacity="0">
-      <animate attributeName="opacity" dur="16s" repeatCount="indefinite"
-               keyTimes="0;0.20;0.25;0.45;0.50;0.95;1" values="0;0;1;1;0;0;0"/>
-      <circle cx="7" cy="-5" r="6" fill="#eb459e"/>
-      <text x="20" y="0">Reading files</text>
+      <animate attributeName="opacity" dur="20s" repeatCount="indefinite" calcMode="spline"
+               keyTimes="0;0.20;0.25;0.45;0.50;0.97;1"
+               keySplines="0.4 0 1 1;0.4 0 0.2 1;0.4 0 1 1;0.4 0 0.2 1;0.4 0 1 1;0.4 0 1 1"
+               values="0;0;1;1;0;0;0"/>
+      <circle cx="5" cy="-5" r="5" fill="#eb459e"/>
+      <text x="18" y="0">Reading files</text>
     </g>
     <g opacity="0">
-      <animate attributeName="opacity" dur="16s" repeatCount="indefinite"
-               keyTimes="0;0.45;0.50;0.70;0.75;0.95;1" values="0;0;1;1;0;1;0"/>
-      <circle cx="7" cy="-5" r="6" fill="#23a55a"/>
-      <text x="20" y="0">Editing file</text>
+      <animate attributeName="opacity" dur="20s" repeatCount="indefinite" calcMode="spline"
+               keyTimes="0;0.45;0.50;0.70;0.75;0.97;1"
+               keySplines="0.4 0 1 1;0.4 0 0.2 1;0.4 0 1 1;0.4 0 0.2 1;0.4 0 1 1;0.4 0 1 1"
+               values="0;0;1;1;0;0;0"/>
+      <circle cx="5" cy="-5" r="5" fill="#23a55a"/>
+      <text x="18" y="0">Editing file</text>
     </g>
     <g opacity="0">
-      <animate attributeName="opacity" dur="16s" repeatCount="indefinite"
-               keyTimes="0;0.70;0.75;0.95;1" values="0;0;1;1;0"/>
-      <circle cx="7" cy="-5" r="6" fill="#faa61a"/>
-      <text x="20" y="0">Thinking</text>
+      <animate attributeName="opacity" dur="20s" repeatCount="indefinite" calcMode="spline"
+               keyTimes="0;0.70;0.75;0.97;1"
+               keySplines="0.4 0 1 1;0.4 0 0.2 1;0.4 0 1 1;0.4 0 1 1"
+               values="0;0;1;1;0"/>
+      <circle cx="5" cy="-5" r="5" fill="#faa61a"/>
+      <text x="18" y="0">Thinking</text>
     </g>
   </g>
 
-  <text x="132" y="140" font-size="14" fill="#949ba4">Last: Reading files</text>
+  <!-- model name only (no provider prefix), rotating with the badge above -->
+  <g transform="translate(132 140)" font-size="14" fill="#949ba4">
+    <text x="0" y="0" opacity="1">deepseek-v4.1-flash:free
+      <animate attributeName="opacity" dur="20s" repeatCount="indefinite" calcMode="spline"
+               keyTimes="0;0.20;0.25;0.97;1"
+               keySplines="0.4 0 0.2 1;0.4 0 1 1;0.4 0 1 1;0.4 0 0.2 1"
+               values="1;1;0;0;1"/>
+    </text>
+    <text x="0" y="0" opacity="0">gpt-5
+      <animate attributeName="opacity" dur="20s" repeatCount="indefinite" calcMode="spline"
+               keyTimes="0;0.20;0.25;0.45;0.50;0.97;1"
+               keySplines="0.4 0 1 1;0.4 0 0.2 1;0.4 0 1 1;0.4 0 0.2 1;0.4 0 1 1;0.4 0 1 1"
+               values="0;0;1;1;0;0;0"/>
+    </text>
+  </g>
 
   <!-- timer -->
   <g transform="translate(132 166)" fill="#23a55a">
