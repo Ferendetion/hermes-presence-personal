@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { readLiveFeed } from '../hermes/live-feed.js';
 import { scanAllProfileDatabases } from '../hermes/sqlite-monitor.js';
 import { classifyTool } from '../hermes/tool-classifier.js';
@@ -58,18 +60,62 @@ export class ActivityManager {
   private readonly config: AppConfig;
   private readonly logger?: Logger;
   private anchorStartedAtMs: number | null = null;
+  private readonly anchorFile: string;
 
   constructor(config: AppConfig, logger?: Logger) {
     this.config = config;
     this.logger = logger;
+    this.anchorFile = path.join(path.dirname(config.presenceFile), 'anchor.json');
+    this.anchorStartedAtMs = this.readPersistedAnchor();
+  }
+
+  private readPersistedAnchor(): number | null {
+    try {
+      if (!fs.existsSync(this.anchorFile)) return null;
+      const raw = JSON.parse(fs.readFileSync(this.anchorFile, 'utf8')) as { startedAtMs?: unknown };
+      if (typeof raw.startedAtMs === 'number' && Number.isFinite(raw.startedAtMs)) {
+        return raw.startedAtMs;
+      }
+    } catch {
+      // Ignore corrupt anchor file
+    }
+    return null;
+  }
+
+  private persistAnchor(startedAtMs: number): void {
+    try {
+      fs.mkdirSync(path.dirname(this.anchorFile), { recursive: true });
+      const tmp = `${this.anchorFile}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ startedAtMs }), 'utf8');
+      fs.renameSync(tmp, this.anchorFile);
+    } catch {
+      // Non-fatal: timer keeps working in memory
+    }
   }
 
   private resolveSteadyStartMs(candidateMs: number | null | undefined, nowMs: number): number {
     if (this.anchorStartedAtMs === null) {
       this.anchorStartedAtMs =
         typeof candidateMs === 'number' && Number.isFinite(candidateMs) ? candidateMs : nowMs;
+      this.persistAnchor(this.anchorStartedAtMs);
     }
     return this.anchorStartedAtMs;
+  }
+
+  /**
+   * Live sources (Hermes plugin / gateway hook) own the timer origin: it is stamped once
+   * when the Hermes process boots, so session and model switches keep the same elapsed time
+   * while a real Hermes restart starts a fresh one.
+   */
+  private applyLiveAnchor(candidateMs: number | null | undefined, nowMs: number): number {
+    if (typeof candidateMs === 'number' && Number.isFinite(candidateMs)) {
+      if (this.anchorStartedAtMs !== candidateMs) {
+        this.anchorStartedAtMs = candidateMs;
+        this.persistAnchor(candidateMs);
+      }
+      return candidateMs;
+    }
+    return this.resolveSteadyStartMs(null, nowMs);
   }
 
   collect(nowMs: number = Date.now()): ActivitySnapshot {
@@ -123,8 +169,8 @@ export class ActivityManager {
           inputTokens: matchingSqlite?.inputTokens ?? null,
           outputTokens: matchingSqlite?.outputTokens ?? null,
           activeSessionCount: Math.max(1, sqliteSessions.length),
-          startedAtMs: this.resolveSteadyStartMs(
-            live.startedAtMs ?? matchingSqlite?.startedAtMs ?? live.updatedAtMs,
+          startedAtMs: this.applyLiveAnchor(
+            live.startedAtMs ?? matchingSqlite?.startedAtMs ?? null,
             nowMs,
           ),
           lastActivityAtMs: live.updatedAtMs,
@@ -155,7 +201,7 @@ export class ActivityManager {
         inputTokens: matchingSqlite.inputTokens,
         outputTokens: matchingSqlite.outputTokens,
         activeSessionCount: sqliteSessions.length,
-        startedAtMs: this.resolveSteadyStartMs(matchingSqlite.startedAtMs, nowMs),
+        startedAtMs: this.resolveSteadyStartMs(null, nowMs),
         lastActivityAtMs: matchingSqlite.lastActivityAtMs,
         isLive: false,
       };
@@ -178,7 +224,7 @@ export class ActivityManager {
         inputTokens: null,
         outputTokens: null,
         activeSessionCount: 0,
-        startedAtMs: null,
+        startedAtMs: this.resolveSteadyStartMs(null, nowMs),
         lastActivityAtMs: null,
         isLive: false,
       },

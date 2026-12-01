@@ -38,6 +38,28 @@ describe('presence-mapper', () => {
     expect(payload.startTimestamp).toBe(1_750_000_000_000);
   });
 
+  it('omits the elapsed timer while idle', () => {
+    const config = loadConfig(['--dry-run'], {});
+    const payload = mapSnapshotToPresence(
+      baseSnapshot({
+        kind: 'idle',
+        toolName: null,
+        toolLabel: null,
+        toolEmoji: '💤',
+      }),
+      config,
+    );
+    expect(payload.startTimestamp).toBeUndefined();
+  });
+
+  it('includes the elapsed timer for every non-idle activity', () => {
+    const config = loadConfig(['--dry-run'], {});
+    for (const kind of ['thinking', 'terminal', 'reading', 'writing', 'browser', 'tool', 'completed', 'error'] as const) {
+      const payload = mapSnapshotToPresence(baseSnapshot({ kind }), config);
+      expect(payload.startTimestamp).toBe(1_750_000_000_000);
+    }
+  });
+
   it('truncates fields exceeding 128 characters', () => {
     const config = loadConfig(['--dry-run'], {
       PRIVACY_HIDE_SESSION_TITLE: 'false',

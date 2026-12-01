@@ -133,7 +133,7 @@ describe('ActivityManager', () => {
     const first = manager.collect(t0 + 1000);
     expect(first.startedAtMs).toBe(t0);
 
-    // Switch to a brand new session & model with a newer startedAtMs
+    // New session + new model, plugin keeps the same Hermes boot timestamp
     fs.writeFileSync(
       presenceFile,
       JSON.stringify({
@@ -143,7 +143,7 @@ describe('ActivityManager', () => {
         activity: 'thinking',
         sessionId: 'sess-B',
         model: 'claude-4',
-        startedAtMs: t0 + 60_000,
+        startedAtMs: t0,
         updatedAtMs: t0 + 61_000,
       }),
     );
@@ -151,5 +151,65 @@ describe('ActivityManager', () => {
     const second = manager.collect(t0 + 62_000);
     expect(second.model).toBe('claude-4');
     expect(second.startedAtMs).toBe(t0);
+  });
+
+  it('restarts the timer only when Hermes itself restarts', () => {
+    const { home, presenceFile } = makeTempEnv();
+    const boot1 = 1_750_000_000_000;
+    const boot2 = boot1 + 3_600_000;
+
+    const config = loadConfig(['--dry-run'], {
+      HERMES_HOME: home,
+      HERMES_PRESENCE_FILE: presenceFile,
+    });
+    const manager = new ActivityManager(config);
+
+    fs.writeFileSync(
+      presenceFile,
+      JSON.stringify({
+        version: 1,
+        source: 'plugin',
+        event: 'pre_api_request',
+        activity: 'thinking',
+        sessionId: 's1',
+        startedAtMs: boot1,
+        updatedAtMs: boot1 + 1000,
+      }),
+    );
+    expect(manager.collect(boot1 + 2000).startedAtMs).toBe(boot1);
+
+    fs.writeFileSync(
+      presenceFile,
+      JSON.stringify({
+        version: 1,
+        source: 'plugin',
+        event: 'on_session_start',
+        activity: 'thinking',
+        sessionId: 's2',
+        startedAtMs: boot2,
+        updatedAtMs: boot2 + 1000,
+      }),
+    );
+    expect(manager.collect(boot2 + 2000).startedAtMs).toBe(boot2);
+  });
+
+  it('persists the SQLite-mode anchor across companion restarts', () => {
+    const { home, presenceFile } = makeTempEnv();
+    fs.mkdirSync(path.join(home, 'state.db') && path.join(home), { recursive: true });
+
+    const config = loadConfig(['--dry-run'], {
+      HERMES_HOME: home,
+      HERMES_PRESENCE_FILE: presenceFile,
+    });
+
+    const t0 = 1_750_000_000_000;
+    const firstManager = new ActivityManager(config);
+    // No live feed and no sessions -> anchor falls back to "now"
+    firstManager.collect(t0);
+    expect(fs.existsSync(path.join(path.dirname(presenceFile), 'anchor.json'))).toBe(true);
+
+    const secondManager = new ActivityManager(config);
+    const snapshot = secondManager.collect(t0 + 5_000);
+    expect(snapshot.startedAtMs).toBe(t0);
   });
 });
