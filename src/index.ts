@@ -1,8 +1,38 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { loadConfig, parseCliArgs, validateConfig } from './config.js';
 import { mapSnapshotToPresence } from './discord/presence-mapper.js';
 import { DiscordRpcManager } from './discord/rpc-client.js';
 import { Logger } from './logger.js';
 import { ActivityManager } from './state/activity-manager.js';
+
+function isPidAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Refuse to run a second companion: two instances fight over the same Discord activity slot. */
+function enforceSingleInstance(presenceFile: string): boolean {
+  const pidFile = path.join(path.dirname(presenceFile), 'companion.pid');
+  try {
+    if (fs.existsSync(pidFile)) {
+      const pid = Number.parseInt(fs.readFileSync(pidFile, 'utf8').trim(), 10);
+      if (pid !== process.pid && isPidAlive(pid)) {
+        return false;
+      }
+    }
+    fs.mkdirSync(path.dirname(pidFile), { recursive: true });
+    fs.writeFileSync(pidFile, String(process.pid), 'utf8');
+  } catch {
+    // Non-fatal: continue without locking
+  }
+  return true;
+}
 
 function printHelp(): void {
   console.log(`
@@ -53,6 +83,11 @@ async function main(): Promise<void> {
 
   const activityManager = new ActivityManager(config, logger);
   const rpcManager = new DiscordRpcManager(config, logger);
+
+  if (!config.dryRun && !enforceSingleInstance(config.presenceFile)) {
+    logger.warn('Another hermes-presence companion is already running; exiting.');
+    process.exit(0);
+  }
 
   await rpcManager.start();
 

@@ -88,7 +88,9 @@ export function mapSnapshotToPresence(
     state,
   };
 
-  if (display.showElapsedTime && snapshot.kind !== 'idle' && snapshot.startedAtMs) {
+  if (display.showElapsedTime && snapshot.startedAtMs) {
+    // One single global timer: identical for every activity (including idle),
+    // stamped once when Hermes started. No per-activity timers.
     payload.startTimestamp = snapshot.startedAtMs;
   }
 
