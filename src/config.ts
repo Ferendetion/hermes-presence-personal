@@ -199,11 +199,11 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
     display: {
       appName: (env.RPC_APP_NAME ?? 'Hermes Agent').trim() || 'Hermes Agent',
       largeImageKey: (
-        env.RPC_LARGE_IMAGE_KEY ?? 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/hermes-agent.png'
+        env.RPC_LARGE_IMAGE_KEY ?? 'https://files.catbox.moe/av2xhh.png'
       ).trim(),
       largeImageText: (env.RPC_LARGE_IMAGE_TEXT ?? 'Hermes Agent').trim(),
       smallImageKey: (
-        env.RPC_SMALL_IMAGE_KEY ?? 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/hermes-agent.png'
+        env.RPC_SMALL_IMAGE_KEY ?? 'https://files.catbox.moe/av2xhh.png'
       ).trim(),
       modelIconsEnabled: parseBool(env.RPC_MODEL_ICONS_ENABLED, true),
       modelAssetMap: parseAssetMap(env.RPC_MODEL_ASSET_MAP),
