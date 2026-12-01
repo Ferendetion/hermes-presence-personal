@@ -1,14 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220" role="img" aria-label="Hermes Presence Personal Discord Rich Presence Preview">
-  <rect width="640" height="220" rx="14" fill="#1e1f22"/>
-  <text x="24" y="34" fill="#b5bac1" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="0.8">PLAYING A GAME</text>
-  <rect x="24" y="48" width="120" height="120" rx="16" fill="#2b2d31"/>
-  <circle cx="84" cy="108" r="36" fill="#5865f2"/>
-  <path d="M70 118 L84 86 L98 118 M75 108 H93" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <circle cx="132" cy="156" r="16" fill="#23a55a" stroke="#1e1f22" stroke-width="4"/>
-  <text x="164" y="76" fill="#f2f3f5" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700">Hermes Agent</text>
-  <text x="164" y="106" fill="#dbdee1" font-family="Segoe UI, Arial, sans-serif" font-size="15">💻 Running terminal command</text>
-  <text x="164" y="132" fill="#b5bac1" font-family="Segoe UI, Arial, sans-serif" font-size="14">openai/gpt-5 | profile:coding | live</text>
-  <text x="164" y="158" fill="#b5bac1" font-family="Segoe UI, Arial, sans-serif" font-size="14">04:12 elapsed</text>
-  <rect x="24" y="182" width="592" height="22" rx="6" fill="#2b2d31"/>
-  <text x="36" y="197" fill="#949ba4" font-family="Segoe UI, Arial, sans-serif" font-size="12">hermes-presence-personal · privacy-first · read-only SQLite + opt-in plugin</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" viewBox="0 0 900 260" role="img" aria-label="Discord Rich Presence preview">
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2b2d31"/>
+      <stop offset="100%" stop-color="#232428"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="260" rx="18" fill="#1e1f22"/>
+
+  <rect x="40" y="34" width="820" height="192" rx="14" fill="url(#card)"/>
+  <text x="64" y="62" fill="#949ba4" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="0.9">PLAYING A GAME</text>
+
+  <rect x="64" y="76" width="128" height="128" rx="16" fill="#ffffff"/>
+  <g transform="translate(128 140)">
+    <path d="M-26 24 L0 -26 L26 24 M-16 5 H16" stroke="#111214" stroke-width="7"
+          stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <circle cx="182" cy="194" r="17" fill="#1a1b1e" stroke="#1e1f22" stroke-width="4"/>
+  <circle cx="182" cy="194" r="8" fill="#4d6bfe"/>
+
+  <text x="216" y="104" fill="#f2f3f5" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">Hermes Agent</text>
+  <text x="216" y="134" fill="#dbdee1" font-family="Segoe UI, Arial, sans-serif" font-size="16">💻 Running terminal command</text>
+  <text x="216" y="160" fill="#b5bac1" font-family="Segoe UI, Arial, sans-serif" font-size="15">tokenharbor/deepseek-v4.1-flash:free | live</text>
+  <text x="216" y="186" fill="#b5bac1" font-family="Segoe UI, Arial, sans-serif" font-size="15">⏱ 01:24:36</text>
+
+  <text x="64" y="232" fill="#6d6f78" font-family="Segoe UI, Arial, sans-serif" font-size="13">idle shows “Last: 💻 Running terminal command” · small icon follows the active model</text>
 </svg>
