@@ -4,6 +4,17 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import type { AppConfig, LogLevel } from './types.js';
 
+/**
+ * Shared default Discord Application ID shipped with this project.
+ *
+ * Discord requires *some* Application ID for the local RPC handshake, but the ID is
+ * just a public display identifier — no secret, no per-user quota. Shipping a default
+ * lets anyone who clones the repo connect to Discord without creating their own app.
+ * Set DISCORD_CLIENT_ID in .env to override it with your own application.
+ */
+export const DEFAULT_DISCORD_CLIENT_ID = '1577330281378095155';
+export const PLACEHOLDER_CLIENT_ID = 'YOUR_DISCORD_APPLICATION_ID';
+
 function parseBool(value: string | undefined, fallback: boolean): boolean {
   if (value === undefined || value.trim() === '') return fallback;
   const normalized = value.trim().toLowerCase();
@@ -177,7 +188,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
   const logLevel: LogLevel = cli.verbose ? 'debug' : parseLogLevel(env.LOG_LEVEL, 'info');
 
   return {
-    discordClientId: (cli.clientId ?? env.DISCORD_CLIENT_ID ?? '').trim(),
+    discordClientId: (cli.clientId ?? env.DISCORD_CLIENT_ID ?? '').trim() || DEFAULT_DISCORD_CLIENT_ID,
     hermesHome,
     presenceFile,
     pollIntervalMs: cli.pollIntervalMs ?? parseIntBounded(env.POLL_INTERVAL_MS, 2000, 500),
@@ -219,8 +230,10 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
 export function validateConfig(config: AppConfig): string[] {
   const errors: string[] = [];
   if (!config.dryRun) {
-    if (!config.discordClientId || config.discordClientId === 'YOUR_DISCORD_APPLICATION_ID') {
-      errors.push('DISCORD_CLIENT_ID is required unless --dry-run is enabled.');
+    if (config.discordClientId === PLACEHOLDER_CLIENT_ID) {
+      errors.push(
+        'DISCORD_CLIENT_ID is still the placeholder. Remove it to use the shared default, or set your own Application ID.',
+      );
     } else if (!/^\d{17,21}$/.test(config.discordClientId)) {
       errors.push('DISCORD_CLIENT_ID must be a numeric Discord Application ID (17-21 digits).');
     }

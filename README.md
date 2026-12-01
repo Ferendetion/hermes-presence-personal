@@ -90,11 +90,16 @@ Never reuse another developer's Client ID. Create your own:
 1. Open [Discord Developer Portal](https://discord.com/developers/applications) and click **New Application**.
 2. Name it (e.g., `Hermes Agent`) and copy the **Application ID**.
 3. *(Optional)* Open **Rich Presence → Art Assets** and upload custom artwork keys matching `RPC_LARGE_IMAGE_KEY` (default `hermes-mark`) and `RPC_SMALL_IMAGE_KEY` (default `hermes-active`).
-4. Paste your Application ID into `.env`:
+4. *(Optional)* Paste your Application ID into `.env`:
 
    ```env
    DISCORD_CLIENT_ID=123456789012345678
    ```
+
+   **Skip this entirely if you just want it to work.** The project ships a shared default
+   Application ID (`1577330281378095155`), so an empty `DISCORD_CLIENT_ID` connects right away.
+   The ID is only a public display identifier — it is not a secret and it has no per-user limit.
+   Set your own app ID when you want the Discord card to show *your* application name.
 
 ## Hermes Integration Setup (Opt-In)
 
@@ -128,7 +133,7 @@ Edit `.env` (see `.env.example` for all options):
 
 | Variable | Description | Default |
 |---|---|---|
-| `DISCORD_CLIENT_ID` | Your Discord Application ID | *(required unless `--dry-run`)* |
+| `DISCORD_CLIENT_ID` | Discord Application ID | Shared default `1577330281378095155` (override optional) |
 | `HERMES_HOME` | Hermes data directory | `%LOCALAPPDATA%\hermes` |
 | `POLL_INTERVAL_MS` | Poll interval in ms | `2000` |
 | `RPC_MIN_UPDATE_INTERVAL_MS` | Minimum ms between Discord updates | `15000` |
@@ -167,7 +172,7 @@ node dist/index.js --client-id 123456789012345678 --profile default --stealth --
 
 ## Troubleshooting
 
-- **`DISCORD_CLIENT_ID is required`**: Set `DISCORD_CLIENT_ID` in `.env` or pass `--dry-run`.
+- **`DISCORD_CLIENT_ID` invalid**: leave it empty to use the shared default Application ID, or set a real 17–21 digit ID.
 - **Discord not connecting**: Ensure Discord Desktop (not browser-only) is running under the same Windows user session.
 - **Always showing Idle**: Start an active Hermes session, or install the Hermes plugin for instant CLI/Gateway updates.
 
