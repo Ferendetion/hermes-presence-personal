@@ -8,22 +8,34 @@ function truncateField(value: string, max: number = DISCORD_FIELD_MAX): string {
   return `${value.slice(0, max - 1)}…`;
 }
 
+function describeActivity(
+  kind: ActivityKindLike,
+  toolLabel: string | null | undefined,
+  toolEmoji: string | null | undefined,
+): string | null {
+  switch (kind) {
+    case 'thinking':
+      return '🧠 Thinking';
+    case 'completed':
+      return '✅ Task completed';
+    case 'error':
+      return '⚠️ Encountered an error';
+    case 'idle':
+      return null;
+    default:
+      if (toolLabel) {
+        return `${toolEmoji ?? '🛠️'} ${toolLabel}`;
+      }
+      return null;
+  }
+}
+
+type ActivityKindLike = ActivitySnapshot['kind'];
+
 function formatActivityHeading(snapshot: ActivitySnapshot): string {
-  if (snapshot.kind === 'idle') {
-    return '💤 Idle';
-  }
-  if (snapshot.kind === 'error') {
-    return '⚠️ Encountered an error';
-  }
-  if (snapshot.kind === 'completed') {
-    return '✅ Task completed';
-  }
-  if (snapshot.kind === 'thinking') {
-    return '🧠 Thinking';
-  }
-  const emoji = snapshot.toolEmoji ?? '🛠️';
-  const label = snapshot.toolLabel ?? 'Working';
-  return `${emoji} ${label}`;
+  const described = describeActivity(snapshot.kind, snapshot.toolLabel, snapshot.toolEmoji);
+  if (described) return described;
+  return '💤 Idle';
 }
 
 export function mapSnapshotToPresence(
@@ -75,12 +87,23 @@ export function mapSnapshotToPresence(
     }
   }
 
+  const lastActivityText =
+    snapshot.kind === 'idle' && snapshot.lastActivity
+      ? describeActivity(
+          snapshot.lastActivity.kind,
+          snapshot.lastActivity.toolLabel,
+          snapshot.lastActivity.toolEmoji,
+        )
+      : null;
+
   const state = truncateField(
     stateParts.length > 0
       ? stateParts.join(' | ')
-      : snapshot.kind === 'idle'
-        ? 'Hermes Agent'
-        : 'Hermes Agent active',
+      : lastActivityText
+        ? `Last: ${lastActivityText}`
+        : snapshot.kind === 'idle'
+          ? 'Hermes Agent'
+          : 'Hermes Agent active',
   );
 
   const payload: DiscordPresencePayload = {

@@ -212,4 +212,41 @@ describe('ActivityManager', () => {
     const snapshot = secondManager.collect(t0 + 5_000);
     expect(snapshot.startedAtMs).toBe(t0);
   });
+
+  it('remembers the last activity and replays it while idle', () => {
+    const { home, presenceFile } = makeTempEnv();
+    const config = loadConfig(['--dry-run'], {
+      HERMES_HOME: home,
+      HERMES_PRESENCE_FILE: presenceFile,
+    });
+    const manager = new ActivityManager(config);
+    const t0 = Date.now();
+
+    fs.writeFileSync(
+      presenceFile,
+      JSON.stringify({
+        version: 1,
+        source: 'plugin',
+        event: 'pre_tool_call',
+        activity: 'tool',
+        sessionId: 'sess-1',
+        toolName: 'patch',
+        startedAtMs: t0 - 5000,
+        updatedAtMs: t0 - 1000,
+      }),
+    );
+    const active = manager.collect(t0);
+    expect(active.kind).toBe('writing');
+
+    // Live feed expires -> idle, but the last activity must survive
+    const idle = manager.collect(t0 + 10 * 60 * 1000);
+    expect(idle.kind).toBe('idle');
+    expect(idle.lastActivity?.toolLabel).toBe('Editing file');
+    expect(idle.lastActivity?.toolEmoji).toBe('🩹');
+
+    // And it must survive a companion restart too
+    const restarted = new ActivityManager(config);
+    const idleAfterRestart = restarted.collect(t0 + 11 * 60 * 1000);
+    expect(idleAfterRestart.lastActivity?.toolLabel).toBe('Editing file');
+  });
 });

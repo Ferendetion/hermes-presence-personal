@@ -4,7 +4,13 @@ import { readLiveFeed } from '../hermes/live-feed.js';
 import { scanAllProfileDatabases } from '../hermes/sqlite-monitor.js';
 import { classifyTool } from '../hermes/tool-classifier.js';
 import type { Logger } from '../logger.js';
-import type { ActivityKind, ActivitySnapshot, AppConfig, SqliteSessionRecord } from '../types.js';
+import type {
+  ActivityKind,
+  ActivitySnapshot,
+  AppConfig,
+  LastActivity,
+  SqliteSessionRecord,
+} from '../types.js';
 
 function applyPrivacy(snapshot: ActivitySnapshot, config: AppConfig): ActivitySnapshot {
   const p = config.privacy;
@@ -22,6 +28,14 @@ function applyPrivacy(snapshot: ActivitySnapshot, config: AppConfig): ActivitySn
       gitBranch: null,
       inputTokens: null,
       outputTokens: null,
+      lastActivity: snapshot.lastActivity
+        ? {
+            kind: snapshot.lastActivity.kind,
+            toolLabel: 'Working on a task',
+            toolEmoji: '🤖',
+            atMs: snapshot.lastActivity.atMs,
+          }
+        : null,
     };
   }
 
@@ -36,6 +50,14 @@ function applyPrivacy(snapshot: ActivitySnapshot, config: AppConfig): ActivitySn
     gitBranch: p.hideGitBranch ? null : snapshot.gitBranch,
     inputTokens: p.hideTokens ? null : snapshot.inputTokens,
     outputTokens: p.hideTokens ? null : snapshot.outputTokens,
+    lastActivity:
+      p.hideTool && snapshot.lastActivity
+        ? {
+            ...snapshot.lastActivity,
+            toolLabel: null,
+            toolEmoji: null,
+          }
+        : snapshot.lastActivity,
   };
 }
 
@@ -61,12 +83,60 @@ export class ActivityManager {
   private readonly logger?: Logger;
   private anchorStartedAtMs: number | null = null;
   private readonly anchorFile: string;
+  private readonly lastActivityFile: string;
+  private lastActivity: LastActivity | null;
 
   constructor(config: AppConfig, logger?: Logger) {
     this.config = config;
     this.logger = logger;
     this.anchorFile = path.join(path.dirname(config.presenceFile), 'anchor.json');
+    this.lastActivityFile = path.join(path.dirname(config.presenceFile), 'last-activity.json');
     this.anchorStartedAtMs = this.readPersistedAnchor();
+    this.lastActivity = this.readPersistedLastActivity();
+  }
+
+  private readPersistedLastActivity(): LastActivity | null {
+    try {
+      if (!fs.existsSync(this.lastActivityFile)) return null;
+      const raw = JSON.parse(fs.readFileSync(this.lastActivityFile, 'utf8')) as Partial<LastActivity>;
+      if (typeof raw.kind === 'string' && typeof raw.atMs === 'number') {
+        return {
+          kind: raw.kind as ActivityKind,
+          toolLabel: typeof raw.toolLabel === 'string' ? raw.toolLabel : null,
+          toolEmoji: typeof raw.toolEmoji === 'string' ? raw.toolEmoji : null,
+          atMs: raw.atMs,
+        };
+      }
+    } catch {
+      // Ignore corrupt cache
+    }
+    return null;
+  }
+
+  private rememberActivity(kind: ActivityKind, toolLabel: string | null, toolEmoji: string | null, atMs: number): LastActivity {
+    if (kind === 'idle') {
+      return this.lastActivity ?? { kind, toolLabel, toolEmoji, atMs };
+    }
+    const previous = this.lastActivity;
+    if (
+      previous &&
+      previous.kind === kind &&
+      previous.toolLabel === toolLabel &&
+      previous.toolEmoji === toolEmoji
+    ) {
+      return previous;
+    }
+    const next: LastActivity = { kind, toolLabel, toolEmoji, atMs };
+    this.lastActivity = next;
+    try {
+      fs.mkdirSync(path.dirname(this.lastActivityFile), { recursive: true });
+      const tmp = `${this.lastActivityFile}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(next), 'utf8');
+      fs.renameSync(tmp, this.lastActivityFile);
+    } catch {
+      // Non-fatal
+    }
+    return next;
   }
 
   private readPersistedAnchor(): number | null {
@@ -176,7 +246,13 @@ export class ActivityManager {
           lastActivityAtMs: live.updatedAtMs,
           isLive: true,
         };
-        return applyPrivacy(snapshot, this.config);
+        const remembered = this.rememberActivity(
+          kind,
+          snapshot.toolLabel,
+          snapshot.toolEmoji,
+          live.updatedAtMs,
+        );
+        return applyPrivacy({ ...snapshot, lastActivity: remembered }, this.config);
       }
     }
 
@@ -205,7 +281,13 @@ export class ActivityManager {
         lastActivityAtMs: matchingSqlite.lastActivityAtMs,
         isLive: false,
       };
-      return applyPrivacy(snapshot, this.config);
+      const remembered = this.rememberActivity(
+        kind,
+        snapshot.toolLabel,
+        snapshot.toolEmoji,
+        matchingSqlite.lastActivityAtMs,
+      );
+      return applyPrivacy({ ...snapshot, lastActivity: remembered }, this.config);
     }
 
     return applyPrivacy(
@@ -227,6 +309,7 @@ export class ActivityManager {
         startedAtMs: this.resolveSteadyStartMs(null, nowMs),
         lastActivityAtMs: null,
         isLive: false,
+        lastActivity: this.lastActivity,
       },
       this.config,
     );

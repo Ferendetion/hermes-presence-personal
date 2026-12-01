@@ -58,6 +58,27 @@ describe('presence-mapper', () => {
     expect(stamps[0]).toBe(1_750_000_000_000);
   });
 
+  it('shows the last completed activity under the idle text', () => {
+    const config = loadConfig(['--dry-run'], {});
+    const payload = mapSnapshotToPresence(
+      baseSnapshot({
+        kind: 'idle',
+        toolName: null,
+        toolLabel: null,
+        toolEmoji: '💤',
+        lastActivity: {
+          kind: 'reading',
+          toolLabel: 'Reading files',
+          toolEmoji: '📖',
+          atMs: 1_750_000_000_000,
+        },
+      }),
+      config,
+    );
+    expect(payload.details).toBe(config.display.idleText);
+    expect(payload.state).toBe('Last: 📖 Reading files');
+  });
+
   it('truncates fields exceeding 128 characters', () => {
     const config = loadConfig(['--dry-run'], {
       PRIVACY_HIDE_SESSION_TITLE: 'false',

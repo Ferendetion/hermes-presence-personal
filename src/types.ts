@@ -110,6 +110,15 @@ export interface ActivitySnapshot {
   startedAtMs: number | null;
   lastActivityAtMs: number | null;
   isLive: boolean;
+  /** Last non-idle activity, replayed under the idle text. */
+  lastActivity?: LastActivity | null;
+}
+
+export interface LastActivity {
+  kind: ActivityKind;
+  toolLabel: string | null;
+  toolEmoji: string | null;
+  atMs: number;
 }
 
 export interface DiscordPresencePayload {
