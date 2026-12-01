@@ -9,6 +9,8 @@
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
     "dry-run": "tsx src/index.ts --dry-run --verbose",
+    "setup": "node scripts/auto-setup.mjs",
+    "postinstall": "node scripts/auto-setup.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

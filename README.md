@@ -34,6 +34,7 @@ hermes-presence-personal/
 │       ├── HOOK.yaml
 │       └── handler.py
 ├── scripts/
+│   ├── auto-setup.mjs              # Zero-prompt setup (runs on npm install)
 │   ├── install.bat                 # Windows setup + build + dry-run check
 │   ├── install-hermes-plugin.ps1   # Interactive opt-in plugin installer
 │   └── install-gateway-hook.ps1    # Interactive opt-in gateway hook installer
@@ -68,24 +69,39 @@ hermes-presence-personal/
 
 ## Installation (Windows)
 
-1. Clone this repository and enter the directory:
+### Option 1 — One line, fully automatic (recommended)
 
-   ```powershell
-   git clone <your-private-repo-url>
-   cd hermes-presence-personal
-   ```
+```powershell
+git clone https://github.com/Ferendetion/hermes-presence-personal D:\project\hermes-presence-personal
+cd D:\project\hermes-presence-personal
+npm install
+```
 
-2. Run the Windows setup script:
+`npm install` runs `scripts/auto-setup.mjs` automatically. It builds the project, installs the
+Hermes plugin into `%LOCALAPPDATA%\hermes\plugins\hermes-presence`, enables it with
+`hermes plugins enable hermes-presence`, and starts the companion in the background.
+No PowerShell script, no `y`/`y` prompts, no manual plugin enabling.
 
-   ```bat
-   scripts\install.bat
-   ```
+Paste-ready version for Hermes Agent: [`INSTALL_PROMPT.md`](INSTALL_PROMPT.md).
 
-   This installs npm dependencies, compiles TypeScript to `dist/`, creates `.env` from `.env.example`, and runs a single-shot `--dry-run --once` verification.
+### Option 2 — Manual / custom Hermes home
 
-## Discord Developer Portal Setup (Your Own Application ID)
+```bat
+scripts\install.bat
+```
 
-Never reuse another developer's Client ID. Create your own:
+Installs dependencies, compiles to `dist/`, creates `.env` from `.env.example`, and runs a
+single-shot `--dry-run --once` verification. Use this when Hermes lives outside
+`%LOCALAPPDATA%\hermes` or you want to review each step first.
+
+> Auto-setup is skipped automatically in CI. Disable it anywhere with
+> `HERMES_PRESENCE_SKIP_AUTOSETUP=1`; re-run any time with `npm run setup`.
+
+## Discord Developer Portal Setup (Optional)
+
+**You can skip this.** The project ships a shared default Application ID, so presence works
+right after `npm install`. Create your own application only if you want the Discord card to
+show *your* app's name.
 
 1. Open [Discord Developer Portal](https://discord.com/developers/applications) and click **New Application**.
 2. Name it (e.g., `Hermes Agent`) and copy the **Application ID**.
