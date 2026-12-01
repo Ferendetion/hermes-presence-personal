@@ -10,17 +10,61 @@ interface ModelMatcher {
 }
 
 const MODEL_MATCHERS: ModelMatcher[] = [
-  { patterns: ['claude', 'anthropic'], assetKey: 'model-anthropic', label: 'Claude (Anthropic)' },
-  { patterns: ['gpt', 'openai', 'o1', 'o3', 'o4', 'codex'], assetKey: 'model-openai', label: 'OpenAI' },
-  { patterns: ['gemini', 'google', 'vertex'], assetKey: 'model-google', label: 'Gemini (Google)' },
-  { patterns: ['deepseek'], assetKey: 'model-deepseek', label: 'DeepSeek' },
-  { patterns: ['grok', 'xai'], assetKey: 'model-xai', label: 'Grok (xAI)' },
-  { patterns: ['llama', 'meta'], assetKey: 'model-meta', label: 'Llama (Meta)' },
-  { patterns: ['qwen'], assetKey: 'model-qwen', label: 'Qwen' },
-  { patterns: ['mistral', 'mixtral', 'codestral'], assetKey: 'model-mistral', label: 'Mistral' },
-  { patterns: ['ollama'], assetKey: 'model-ollama', label: 'Ollama' },
-  { patterns: ['kimi', 'moonshot'], assetKey: 'model-kimi', label: 'Kimi' },
-  { patterns: ['glm', 'zai'], assetKey: 'model-zai', label: 'GLM' },
+  {
+    patterns: ['claude', 'anthropic'],
+    assetKey: 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/claude-color.png',
+    label: 'Claude (Anthropic)',
+  },
+  {
+    patterns: ['gpt', 'openai', 'o1', 'o3', 'o4', 'codex'],
+    assetKey: 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/openai.png',
+    label: 'OpenAI',
+  },
+  {
+    patterns: ['gemini', 'google', 'vertex'],
+    assetKey: 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/gemini-color.png',
+    label: 'Gemini (Google)',
+  },
+  {
+    patterns: ['deepseek'],
+    assetKey: 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/deepseek-color.png',
+    label: 'DeepSeek',
+  },
+  {
+    patterns: ['grok', 'xai'],
+    assetKey: 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/grok.png',
+    label: 'Grok (xAI)',
+  },
+  {
+    patterns: ['llama', 'meta'],
+    assetKey: 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/meta-color.png',
+    label: 'Llama (Meta)',
+  },
+  {
+    patterns: ['qwen'],
+    assetKey: 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/qwen-color.png',
+    label: 'Qwen',
+  },
+  {
+    patterns: ['mistral', 'mixtral', 'codestral'],
+    assetKey: 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/mistral-color.png',
+    label: 'Mistral',
+  },
+  {
+    patterns: ['ollama'],
+    assetKey: 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/ollama.png',
+    label: 'Ollama',
+  },
+  {
+    patterns: ['kimi', 'moonshot'],
+    assetKey: 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/kimi-color.png',
+    label: 'Kimi',
+  },
+  {
+    patterns: ['glm', 'zai'],
+    assetKey: 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@latest/dark/zai.png',
+    label: 'GLM',
+  },
 ];
 
 export function resolveModelAsset(

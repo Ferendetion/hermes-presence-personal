@@ -198,9 +198,13 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
     },
     display: {
       appName: (env.RPC_APP_NAME ?? 'Hermes Agent').trim() || 'Hermes Agent',
-      largeImageKey: (env.RPC_LARGE_IMAGE_KEY ?? 'hermes-mark').trim(),
+      largeImageKey: (
+        env.RPC_LARGE_IMAGE_KEY ?? 'https://nousresearch.github.io/hermes-agent/docs/img/logo.png'
+      ).trim(),
       largeImageText: (env.RPC_LARGE_IMAGE_TEXT ?? 'Hermes Agent').trim(),
-      smallImageKey: (env.RPC_SMALL_IMAGE_KEY ?? 'hermes-active').trim(),
+      smallImageKey: (
+        env.RPC_SMALL_IMAGE_KEY ?? 'https://nousresearch.github.io/hermes-agent/docs/img/logo.png'
+      ).trim(),
       modelIconsEnabled: parseBool(env.RPC_MODEL_ICONS_ENABLED, true),
       modelAssetMap: parseAssetMap(env.RPC_MODEL_ASSET_MAP),
       idleText: (env.RPC_IDLE_TEXT ?? 'Idle — waiting for tasks').trim(),
