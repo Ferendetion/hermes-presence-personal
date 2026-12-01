@@ -79,6 +79,52 @@ describe('presence-mapper', () => {
     expect(payload.state).toBe('Last: 📖 Reading files');
   });
 
+  it('shows the last used AI model on the small icon while idle', () => {
+    const config = loadConfig(['--dry-run'], {});
+    const payload = mapSnapshotToPresence(
+      baseSnapshot({
+        kind: 'idle',
+        model: null,
+        provider: null,
+        toolName: null,
+        toolLabel: null,
+        toolEmoji: '💤',
+        lastActivity: {
+          kind: 'terminal',
+          toolLabel: 'Running terminal command',
+          toolEmoji: '💻',
+          atMs: 1_750_000_000_000,
+          model: 'tokenharbor/deepseek-v4.1-flash:free',
+          provider: 'custom:local-(localhost:20128)',
+        },
+      }),
+      config,
+    );
+    expect(payload.smallImageKey).toContain('deepseek-color.png');
+    expect(payload.smallImageText).toBe('tokenharbor/deepseek-v4.1-flash:free');
+  });
+
+  it('hides the idle model icon when the model must stay private', () => {
+    const config = loadConfig(['--dry-run'], { PRIVACY_HIDE_MODEL: 'true' });
+    const payload = mapSnapshotToPresence(
+      baseSnapshot({
+        kind: 'idle',
+        model: null,
+        provider: null,
+        lastActivity: {
+          kind: 'terminal',
+          toolLabel: 'Running terminal command',
+          toolEmoji: '💻',
+          atMs: 1_750_000_000_000,
+          model: 'gpt-5',
+          provider: 'openai',
+        },
+      }),
+      config,
+    );
+    expect(payload.smallImageKey).toBeUndefined();
+  });
+
   it('truncates fields exceeding 128 characters', () => {
     const config = loadConfig(['--dry-run'], {
       PRIVACY_HIDE_SESSION_TITLE: 'false',

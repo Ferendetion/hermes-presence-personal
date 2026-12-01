@@ -119,6 +119,8 @@ export interface LastActivity {
   toolLabel: string | null;
   toolEmoji: string | null;
   atMs: number;
+  model?: string | null;
+  provider?: string | null;
 }
 
 export interface DiscordPresencePayload {

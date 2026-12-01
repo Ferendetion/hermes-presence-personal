@@ -34,6 +34,8 @@ function applyPrivacy(snapshot: ActivitySnapshot, config: AppConfig): ActivitySn
             toolLabel: 'Working on a task',
             toolEmoji: '🤖',
             atMs: snapshot.lastActivity.atMs,
+            model: null,
+            provider: null,
           }
         : null,
     };
@@ -51,11 +53,13 @@ function applyPrivacy(snapshot: ActivitySnapshot, config: AppConfig): ActivitySn
     inputTokens: p.hideTokens ? null : snapshot.inputTokens,
     outputTokens: p.hideTokens ? null : snapshot.outputTokens,
     lastActivity:
-      p.hideTool && snapshot.lastActivity
+      (p.hideTool || p.hideModel) && snapshot.lastActivity
         ? {
             ...snapshot.lastActivity,
-            toolLabel: null,
-            toolEmoji: null,
+            toolLabel: p.hideTool ? null : snapshot.lastActivity.toolLabel,
+            toolEmoji: p.hideTool ? null : snapshot.lastActivity.toolEmoji,
+            model: p.hideModel ? null : snapshot.lastActivity.model,
+            provider: p.hideModel ? null : snapshot.lastActivity.provider,
           }
         : snapshot.lastActivity,
   };
@@ -105,6 +109,8 @@ export class ActivityManager {
           toolLabel: typeof raw.toolLabel === 'string' ? raw.toolLabel : null,
           toolEmoji: typeof raw.toolEmoji === 'string' ? raw.toolEmoji : null,
           atMs: raw.atMs,
+          model: typeof raw.model === 'string' ? raw.model : null,
+          provider: typeof raw.provider === 'string' ? raw.provider : null,
         };
       }
     } catch {
@@ -113,20 +119,38 @@ export class ActivityManager {
     return null;
   }
 
-  private rememberActivity(kind: ActivityKind, toolLabel: string | null, toolEmoji: string | null, atMs: number): LastActivity {
+  private rememberActivity(
+    kind: ActivityKind,
+    toolLabel: string | null,
+    toolEmoji: string | null,
+    atMs: number,
+    model: string | null = null,
+    provider: string | null = null,
+  ): LastActivity {
     if (kind === 'idle') {
-      return this.lastActivity ?? { kind, toolLabel, toolEmoji, atMs };
+      return this.lastActivity ?? { kind, toolLabel, toolEmoji, atMs, model, provider };
     }
     const previous = this.lastActivity;
+    const nextModel = model ?? previous?.model ?? null;
+    const nextProvider = provider ?? previous?.provider ?? null;
     if (
       previous &&
       previous.kind === kind &&
       previous.toolLabel === toolLabel &&
-      previous.toolEmoji === toolEmoji
+      previous.toolEmoji === toolEmoji &&
+      previous.model === nextModel &&
+      previous.provider === nextProvider
     ) {
       return previous;
     }
-    const next: LastActivity = { kind, toolLabel, toolEmoji, atMs };
+    const next: LastActivity = {
+      kind,
+      toolLabel,
+      toolEmoji,
+      atMs,
+      model: nextModel,
+      provider: nextProvider,
+    };
     this.lastActivity = next;
     try {
       fs.mkdirSync(path.dirname(this.lastActivityFile), { recursive: true });
@@ -251,6 +275,8 @@ export class ActivityManager {
           snapshot.toolLabel,
           snapshot.toolEmoji,
           live.updatedAtMs,
+          snapshot.model,
+          snapshot.provider,
         );
         return applyPrivacy({ ...snapshot, lastActivity: remembered }, this.config);
       }
@@ -286,6 +312,8 @@ export class ActivityManager {
         snapshot.toolLabel,
         snapshot.toolEmoji,
         matchingSqlite.lastActivityAtMs,
+        snapshot.model,
+        snapshot.provider,
       );
       return applyPrivacy({ ...snapshot, lastActivity: remembered }, this.config);
     }
