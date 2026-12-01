@@ -131,7 +131,7 @@ Three integration paths, the healthiest one wins. Details: [`docs/integrations.m
 src/                 config · logging · activity state · Discord RPC
 integrations/        hermes-plugin (CLI+Gateway) · gateway-hook
 scripts/             auto-setup · windows installers
-tests/               39 tests (unit, SQLite, Python hooks)
+tests/               49 tests (unit, SQLite, Python hooks)
 docs/                configuration · integrations · troubleshooting
 ```
 
@@ -151,6 +151,9 @@ npm run dev     # tsx watch-style run
 
 [`docs/troubleshooting.md`](docs/troubleshooting.md) covers the usual suspects: Discord not
 detected, stuck on idle, image not showing, timer reset.
+
+Contributing rules live in [`CONTRIBUTING.md`](CONTRIBUTING.md), hook permissions in
+[`SECURITY.md`](SECURITY.md), release history in [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 

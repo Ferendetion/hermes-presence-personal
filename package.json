@@ -1,7 +1,7 @@
 {
   "name": "hermes-presence-personal",
   "version": "1.0.0",
-  "description": "Independent, privacy-first Discord Rich Presence companion for Hermes Agent on Windows",
+  "description": "Discord Rich Presence companion for Hermes Agent \u2014 live activity, model icons, effort, Windows-first",
   "main": "dist/index.js",
   "type": "module",
   "scripts": {
@@ -18,10 +18,13 @@
     "hermes-agent",
     "discord-rpc",
     "rich-presence",
+    "discord",
     "typescript",
-    "windows"
+    "windows",
+    "ai-agent",
+    "activity"
   ],
-  "author": "",
+  "author": "Ferendetion",
   "license": "MIT",
   "engines": {
     "node": ">=22.5.0"
@@ -35,5 +38,13 @@
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^3.0.5"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ferendetion/hermes-presence-personal.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Ferendetion/hermes-presence-personal/issues"
+  },
+  "homepage": "https://github.com/Ferendetion/hermes-presence-personal#readme"
 }
