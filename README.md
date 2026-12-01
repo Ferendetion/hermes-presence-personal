@@ -23,7 +23,7 @@ An independent, privacy-first **Discord Rich Presence** companion for **Hermes A
 ## Architecture
 
 ```text
-hermes-presence-personal/
+<your-clone-folder>/                 # any path you like
 ├── assets/
 │   └── preview.svg                 # Original SVG status preview
 ├── integrations/
@@ -67,15 +67,18 @@ hermes-presence-personal/
 - **Discord Desktop:** Running locally on the same machine
 - **Hermes Agent:** v0.21+ (or older versions via schema-resilient SQLite fallback)
 
-## Installation (Windows)
+## Installation
 
 ### Option 1 — One line, fully automatic (recommended)
 
 ```powershell
-git clone https://github.com/Ferendetion/hermes-presence-personal D:\project\hermes-presence-personal
-cd D:\project\hermes-presence-personal
+git clone https://github.com/Ferendetion/hermes-presence-personal
+cd hermes-presence-personal
 npm install
 ```
+
+The clone lands in whatever directory you run it from, so no path needs editing.
+Works the same on macOS/Linux (`~/.hermes` is detected there).
 
 `npm install` runs `scripts/auto-setup.mjs` automatically. It builds the project, installs the
 Hermes plugin into `%LOCALAPPDATA%\hermes\plugins\hermes-presence`, enables it with

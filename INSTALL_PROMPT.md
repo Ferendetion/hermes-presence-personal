@@ -4,7 +4,7 @@ Copy everything inside the block below and paste it as a single message to Herme
 (or any coding agent with shell access). No extra questions, no PowerShell prompts.
 
 ```text
-Install my Discord presence companion: git clone https://github.com/Ferendetion/hermes-presence-personal D:\project\hermes-presence-personal && cd D:\project\hermes-presence-personal && npm install
+Clone https://github.com/Ferendetion/hermes-presence-personal into any folder you prefer (ask me if unsure), run `npm install` inside it, then show me the output of `hermes plugins list --plain --no-bundled` filtered for hermes-presence.
 ```
 
 That is the whole flow. `npm install` runs `scripts/auto-setup.mjs`, which:
@@ -16,9 +16,9 @@ That is the whole flow. `npm install` runs `scripts/auto-setup.mjs`, which:
 
 ## Verify it worked (optional)
 
-```text
+```powershell
 hermes plugins list --plain --no-bundled
-node dist/index.js --dry-run --once
+node dist/index.js --dry-run --once   # run inside the cloned folder
 ```
 
 Expected: `hermes-presence` shows `enabled`, and the dry-run prints a presence payload.
