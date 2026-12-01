@@ -42,15 +42,13 @@ def _resolve_presence_file() -> Path:
 def handle(event_type: str, context: dict[str, Any]) -> None:
     global _STARTED_AT_MS
     now_ms = int(time.time() * 1000)
+    if _STARTED_AT_MS is None:
+        _STARTED_AT_MS = now_ms
 
     if event_type in ("gateway:startup", "session:reset", "session:end"):
         activity = "idle"
-        if event_type != "session:end":
-            _STARTED_AT_MS = now_ms
     elif event_type in ("session:start", "agent:start"):
         activity = "thinking"
-        if _STARTED_AT_MS is None or event_type == "session:start":
-            _STARTED_AT_MS = now_ms
     elif event_type == "agent:step":
         tool_names = context.get("tool_names") or []
         activity = "tool" if tool_names else "thinking"

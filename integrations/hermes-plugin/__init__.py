@@ -121,7 +121,7 @@ def _maybe_autostart_companion() -> None:
 
 class _PresenceTracker:
     def __init__(self) -> None:
-        self.started_at_ms: Optional[int] = None
+        self.started_at_ms: int = _now_ms()
         self.last_model: Optional[str] = None
         self.last_provider: Optional[str] = None
         self.last_platform: Optional[str] = None
@@ -144,11 +144,7 @@ class _PresenceTracker:
     ) -> None:
         now = _now_ms()
         if session_id:
-            if session_id != self.last_session_id:
-                self.started_at_ms = now
             self.last_session_id = session_id
-        if self.started_at_ms is None:
-            self.started_at_ms = now
         if model:
             self.last_model = model
         if provider:
@@ -186,7 +182,6 @@ def register(ctx: Any) -> None:
     _maybe_autostart_companion()
 
     def on_session_start(**kwargs: Any) -> None:
-        tracker.started_at_ms = _now_ms()
         tracker.emit(
             event="on_session_start",
             activity="thinking",
@@ -255,7 +250,6 @@ def register(ctx: Any) -> None:
         )
 
     def on_session_reset(**kwargs: Any) -> None:
-        tracker.started_at_ms = _now_ms()
         tracker.emit(
             event="on_session_reset",
             activity="idle",

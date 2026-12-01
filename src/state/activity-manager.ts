@@ -57,10 +57,19 @@ function inferKindFromSqlite(session: SqliteSessionRecord, nowMs: number): Activ
 export class ActivityManager {
   private readonly config: AppConfig;
   private readonly logger?: Logger;
+  private anchorStartedAtMs: number | null = null;
 
   constructor(config: AppConfig, logger?: Logger) {
     this.config = config;
     this.logger = logger;
+  }
+
+  private resolveSteadyStartMs(candidateMs: number | null | undefined, nowMs: number): number {
+    if (this.anchorStartedAtMs === null) {
+      this.anchorStartedAtMs =
+        typeof candidateMs === 'number' && Number.isFinite(candidateMs) ? candidateMs : nowMs;
+    }
+    return this.anchorStartedAtMs;
   }
 
   collect(nowMs: number = Date.now()): ActivitySnapshot {
@@ -114,7 +123,10 @@ export class ActivityManager {
           inputTokens: matchingSqlite?.inputTokens ?? null,
           outputTokens: matchingSqlite?.outputTokens ?? null,
           activeSessionCount: Math.max(1, sqliteSessions.length),
-          startedAtMs: live.startedAtMs ?? matchingSqlite?.startedAtMs ?? live.updatedAtMs,
+          startedAtMs: this.resolveSteadyStartMs(
+            live.startedAtMs ?? matchingSqlite?.startedAtMs ?? live.updatedAtMs,
+            nowMs,
+          ),
           lastActivityAtMs: live.updatedAtMs,
           isLive: true,
         };
@@ -143,7 +155,7 @@ export class ActivityManager {
         inputTokens: matchingSqlite.inputTokens,
         outputTokens: matchingSqlite.outputTokens,
         activeSessionCount: sqliteSessions.length,
-        startedAtMs: matchingSqlite.startedAtMs,
+        startedAtMs: this.resolveSteadyStartMs(matchingSqlite.startedAtMs, nowMs),
         lastActivityAtMs: matchingSqlite.lastActivityAtMs,
         isLive: false,
       };

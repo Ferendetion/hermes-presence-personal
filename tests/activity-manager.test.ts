@@ -106,4 +106,50 @@ describe('ActivityManager', () => {
     expect(snapshot.profileName).toBe('default');
     expect(snapshot.toolLabel).toBe('Working on a task');
   });
+
+  it('keeps startedAtMs constant when switching session or model', () => {
+    const { home, presenceFile } = makeTempEnv();
+    const t0 = 1_750_000_000_000;
+
+    fs.writeFileSync(
+      presenceFile,
+      JSON.stringify({
+        version: 1,
+        source: 'plugin',
+        event: 'on_session_start',
+        activity: 'thinking',
+        sessionId: 'sess-A',
+        model: 'gpt-5',
+        startedAtMs: t0,
+        updatedAtMs: t0,
+      }),
+    );
+
+    const config = loadConfig(['--dry-run'], {
+      HERMES_HOME: home,
+      HERMES_PRESENCE_FILE: presenceFile,
+    });
+    const manager = new ActivityManager(config);
+    const first = manager.collect(t0 + 1000);
+    expect(first.startedAtMs).toBe(t0);
+
+    // Switch to a brand new session & model with a newer startedAtMs
+    fs.writeFileSync(
+      presenceFile,
+      JSON.stringify({
+        version: 1,
+        source: 'plugin',
+        event: 'on_session_start',
+        activity: 'thinking',
+        sessionId: 'sess-B',
+        model: 'claude-4',
+        startedAtMs: t0 + 60_000,
+        updatedAtMs: t0 + 61_000,
+      }),
+    );
+
+    const second = manager.collect(t0 + 62_000);
+    expect(second.model).toBe('claude-4');
+    expect(second.startedAtMs).toBe(t0);
+  });
 });
