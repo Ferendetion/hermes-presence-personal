@@ -1,3 +1,4 @@
+import { formatModelLabel } from './model-label.js';
 import { resolveModelAsset } from './model-assets.js';
 import type { ActivitySnapshot, AppConfig, DiscordPresencePayload } from '../types.js';
 
@@ -59,11 +60,10 @@ export function mapSnapshotToPresence(
   const stateParts: string[] = [];
   if (snapshot.kind !== 'idle') {
     if (snapshot.model && !privacy.hideModel && !privacy.stealthMode) {
-      const modelLabel =
-        snapshot.provider && snapshot.provider !== 'custom'
-          ? `${snapshot.provider}/${snapshot.model}`
-          : snapshot.model;
-      stateParts.push(modelLabel);
+      const modelLabel = formatModelLabel(snapshot.model, snapshot.provider);
+      if (modelLabel) {
+        stateParts.push(modelLabel);
+      }
     }
     if (snapshot.profileName && snapshot.profileName !== 'default' && !privacy.stealthMode) {
       stateParts.push(`profile:${snapshot.profileName}`);
@@ -133,7 +133,9 @@ export function mapSnapshotToPresence(
         display.modelAssetMap,
       );
       payload.smallImageKey = modelAsset.key;
-      payload.smallImageText = truncateField(modelAsset.label);
+      payload.smallImageText = truncateField(
+        formatModelLabel(snapshot.model, snapshot.provider) ?? modelAsset.label,
+      );
     } else if (display.smallImageKey) {
       payload.smallImageKey = display.smallImageKey;
       payload.smallImageText = truncateField(
