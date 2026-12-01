@@ -7,10 +7,10 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)](#requirements)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.5-339933?logo=node.js&logoColor=white)](#requirements)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](#development)
-[![Tests](https://img.shields.io/badge/tests-39%20passing-23a55a)](#development)
+[![Tests](https://img.shields.io/badge/tests-49%20passing-23a55a)](#development)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-<img src="assets/preview.svg" alt="Discord presence preview" width="88%">
+<img src="assets/preview.png" alt="Discord presence preview" width="70%">
 
 </div>
 
