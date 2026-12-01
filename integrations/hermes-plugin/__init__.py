@@ -67,7 +67,7 @@ def _maybe_autostart_companion() -> None:
     if not companion_dir_raw:
         marker = Path(__file__).parent / "companion-path.txt"
         if marker.exists():
-            companion_dir_raw = marker.read_text(encoding="utf-8").strip()
+            companion_dir_raw = marker.read_text(encoding="utf-8-sig").lstrip("\ufeff").strip()
     if not companion_dir_raw:
         return
 

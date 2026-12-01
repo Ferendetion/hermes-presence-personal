@@ -34,10 +34,20 @@ Copy-Item -Path (Join-Path $SourceDir "*") -Destination $TargetDir -Force
 
 $autostart = Read-Host "Auto-start Discord RPC companion in the background whenever Hermes opens? (Y/n)"
 if ($autostart -in @("", "y", "Y", "yes", "YES")) {
-    Set-Content -Path (Join-Path $TargetDir "companion-path.txt") -Value $RepoRoot.Path -Encoding UTF8
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText((Join-Path $TargetDir "companion-path.txt"), $RepoRoot.Path, $utf8NoBom)
     Write-Host "Auto-start enabled (saved companion path to companion-path.txt)." -ForegroundColor Green
 }
 
 Write-Host ""
 Write-Host "Installed plugin to $TargetDir" -ForegroundColor Green
+
+$hermesCmd = Get-Command hermes -ErrorAction SilentlyContinue
+if ($hermesCmd) {
+    Write-Host "Enabling plugin in Hermes..." -ForegroundColor Cyan
+    & hermes plugins enable hermes-presence
+} else {
+    Write-Host "Run 'hermes plugins enable hermes-presence' to activate the plugin." -ForegroundColor Yellow
+}
+
 Write-Host "Restart Hermes CLI or Gateway for the plugin to take effect."
