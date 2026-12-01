@@ -8,7 +8,6 @@
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.5-339933?logo=node.js&logoColor=white)](#requirements)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](#development)
 [![Tests](https://img.shields.io/badge/tests-39%20passing-23a55a)](#development)
-[![Privacy](https://img.shields.io/badge/privacy-first-8b5cf6)](#privacy)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <img src="assets/preview.svg" alt="Discord presence preview" width="88%">
@@ -26,7 +25,7 @@
 | 🔁 **Survives switches** | New session or new model → same continuous timer, no flicker. |
 | 🕘 **Idle that still tells a story** | Idle shows `Last: 💻 Running terminal command` and keeps the model icon. |
 | 🔌 **Three data sources** | Hermes plugin (CLI + Gateway), Gateway hook, and a read-only SQLite fallback. |
-| 🔒 **Privacy-first** | No prompts, no responses, no tool arguments, no paths leave your machine. |
+| 🔒 **Nothing private goes out** | Only a status line and a timer — never prompts, responses, arguments, or file paths. |
 
 ---
 
@@ -117,12 +116,12 @@ Three integration paths, the healthiest one wins. Details: [`docs/integrations.m
 
 ---
 
-## 🔒 Privacy
+## 🔒 What is sent (and what is not)
 
-- **Local only** — no server, no telemetry, no analytics.
-- **Never sent** — prompts, responses, conversation contents, tool arguments/outputs, file paths, API keys.
-- **Read-only** — SQLite opened with `{ readOnly: true }`; Hermes config is never modified without consent.
-- Turn anything off: `PRIVACY_*` flags, or one-shot `--stealth`.
+- **Sent to Discord:** a status line (`Running terminal command`), the model icon, and the timer.
+- **Never sent:** prompts, responses, conversation contents, tool arguments/outputs, file paths, API keys.
+- **Local only:** no server, no telemetry, no analytics; SQLite is opened read-only.
+- Hide anything you like: `PRIVACY_*` flags, or one-shot `--stealth`.
 
 ---
 

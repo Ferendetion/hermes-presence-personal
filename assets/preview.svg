@@ -1,27 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" viewBox="0 0 900 260" role="img" aria-label="Discord Rich Presence preview">
-  <defs>
-    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#2b2d31"/>
-      <stop offset="100%" stop-color="#232428"/>
-    </linearGradient>
-  </defs>
-  <rect width="900" height="260" rx="18" fill="#1e1f22"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="220" viewBox="0 0 600 220"
+     role="img" aria-label="Discord Rich Presence card"
+     font-family="'gg sans','Noto Sans',Helvetica,Arial,sans-serif">
 
-  <rect x="40" y="34" width="820" height="192" rx="14" fill="url(#card)"/>
-  <text x="64" y="62" fill="#949ba4" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="0.9">PLAYING A GAME</text>
+  <rect width="600" height="220" fill="#1e1f22"/>
 
-  <rect x="64" y="76" width="128" height="128" rx="16" fill="#ffffff"/>
-  <g transform="translate(128 140)">
-    <path d="M-26 24 L0 -26 L26 24 M-16 5 H16" stroke="#111214" stroke-width="7"
-          stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- top bar -->
+  <text x="18" y="26" font-size="14" font-weight="500" fill="#dbdee1">Playing</text>
+  <g fill="#949ba4">
+    <circle cx="568" cy="20" r="2"/>
+    <circle cx="576" cy="20" r="2"/>
+    <circle cx="584" cy="20" r="2"/>
   </g>
-  <circle cx="182" cy="194" r="17" fill="#1a1b1e" stroke="#1e1f22" stroke-width="4"/>
-  <circle cx="182" cy="194" r="8" fill="#4d6bfe"/>
 
-  <text x="216" y="104" fill="#f2f3f5" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">Hermes Agent</text>
-  <text x="216" y="134" fill="#dbdee1" font-family="Segoe UI, Arial, sans-serif" font-size="16">💻 Running terminal command</text>
-  <text x="216" y="160" fill="#b5bac1" font-family="Segoe UI, Arial, sans-serif" font-size="15">tokenharbor/deepseek-v4.1-flash:free | live</text>
-  <text x="216" y="186" fill="#b5bac1" font-family="Segoe UI, Arial, sans-serif" font-size="15">⏱ 01:24:36</text>
+  <!-- avatar -->
+  <clipPath id="avatarClip2"><rect x="16" y="48" width="100" height="100" rx="10"/></clipPath>
+  <g clip-path="url(#avatarClip2)">
+    <rect x="16" y="48" width="100" height="100" fill="#f5f5f5"/>
+    <g transform="translate(66 98)" fill="none" stroke="#15161a" stroke-width="6"
+       stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-26 24 L0 -26 L26 24"/>
+      <path d="M-15 6 H15"/>
+    </g>
+  </g>
 
-  <text x="64" y="232" fill="#6d6f78" font-family="Segoe UI, Arial, sans-serif" font-size="13">idle shows “Last: 💻 Running terminal command” · small icon follows the active model</text>
+  <!-- activity badge -->
+  <circle cx="104" cy="140" r="17" fill="#5865f2" stroke="#1e1f22" stroke-width="3"/>
+  <path d="M97 131.5c2.3-.8 4.7-1.2 7-1.2s4.7.4 7 1.2c2 2.7 3.4 6 3.9 9.6-2.4 1.8-5 3-7.6 3.6l-1.5-2.4a12 12 0 0 1-3.6 0l-1.5 2.4c-2.6-.6-5.2-1.8-7.6-3.6.5-3.6 1.9-6.9 3.9-9.6z" fill="#fff"/>
+  <circle cx="100.5" cy="137.5" r="1.9" fill="#5865f2"/>
+  <circle cx="110.5" cy="137.5" r="1.9" fill="#5865f2"/>
+
+  <!-- text column -->
+  <text x="132" y="82" font-size="17" font-weight="700" fill="#f2f3f5">Hermes Agent</text>
+
+  <!-- rotating status: no model / provider shown -->
+  <g transform="translate(132 110)" font-size="14" fill="#dbdee1">
+    <g opacity="1">
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite"
+               keyTimes="0;0.20;0.25;0.95;1" values="1;1;0;0;1"/>
+      <circle cx="7" cy="-5" r="6" fill="#5865f2"/>
+      <text x="20" y="0">Running terminal command</text>
+    </g>
+    <g opacity="0">
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite"
+               keyTimes="0;0.20;0.25;0.45;0.50;0.95;1" values="0;0;1;1;0;0;0"/>
+      <circle cx="7" cy="-5" r="6" fill="#eb459e"/>
+      <text x="20" y="0">Reading files</text>
+    </g>
+    <g opacity="0">
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite"
+               keyTimes="0;0.45;0.50;0.70;0.75;0.95;1" values="0;0;1;1;0;1;0"/>
+      <circle cx="7" cy="-5" r="6" fill="#23a55a"/>
+      <text x="20" y="0">Editing file</text>
+    </g>
+    <g opacity="0">
+      <animate attributeName="opacity" dur="16s" repeatCount="indefinite"
+               keyTimes="0;0.70;0.75;0.95;1" values="0;0;1;1;0"/>
+      <circle cx="7" cy="-5" r="6" fill="#faa61a"/>
+      <text x="20" y="0">Thinking</text>
+    </g>
+  </g>
+
+  <text x="132" y="140" font-size="14" fill="#949ba4">Last: Reading files</text>
+
+  <!-- timer -->
+  <g transform="translate(132 166)" fill="#23a55a">
+    <rect x="0" y="2" width="18" height="12" rx="6"/>
+    <rect x="4" y="6.5" width="4" height="1.6" rx="0.8" fill="#1e1f22"/>
+    <rect x="5.2" y="5.3" width="1.6" height="4" rx="0.8" fill="#1e1f22"/>
+    <circle cx="13" cy="7.3" r="1.1" fill="#1e1f22"/>
+    <circle cx="15" cy="9.3" r="1.1" fill="#1e1f22"/>
+  </g>
+  <text x="156" y="180" font-size="14" fill="#23a55a">01:24:36</text>
 </svg>
