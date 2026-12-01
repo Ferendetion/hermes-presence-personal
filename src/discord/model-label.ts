@@ -13,11 +13,29 @@ const GENERIC_PROVIDER_PATTERNS: RegExp[] = [
   /localhost/,
   /127\.0\.0\.1/,
   /0\.0\.0\.0/,
+  /\[?::1\]?/, // IPv6 loopback
   /^http\b/,
+  /^https?\b/,
   /openai-compatible/,
   /^unknown$/,
   /^none$/,
   /^n\/a$/,
+  // host:port anywhere in the provider name (e.g. "proxy-(192.168.1.9:8080)")
+  /:\d{2,5}\b/,
+  /\b(?:10|127)\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/, // private / loopback IPv4
+  /\b192\.168\.\d{1,3}\.\d{1,3}\b/,
+  /\b172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b/,
+  /\.local\b/,
+  /^localhost-/,
+  // local runtimes that only exist on this machine
+  /^ollama\b/,
+  /^lmstudio\b/,
+  /^lm-studio\b/,
+  /^vllm\b/,
+  /^llama\.?cpp\b/,
+  /^text-generation-webui\b/,
+  /^jan\b/,
+  /^kobold/i,
 ];
 
 export function isGenericProvider(provider: string | null | undefined): boolean {
