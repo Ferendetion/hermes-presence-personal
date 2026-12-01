@@ -1,0 +1,109 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { loadConfig } from '../src/config.js';
+import { ActivityManager } from '../src/state/activity-manager.js';
+
+const tempDirs: string[] = [];
+
+function makeTempEnv(): { home: string; presenceFile: string } {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-rpc-mgr-'));
+  tempDirs.push(home);
+  const presenceFile = path.join(home, 'presence', 'live-state.json');
+  fs.mkdirSync(path.dirname(presenceFile), { recursive: true });
+  return { home, presenceFile };
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop()!;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('ActivityManager', () => {
+  it('returns idle when no live feed or SQLite session exists', () => {
+    const { home, presenceFile } = makeTempEnv();
+    const config = loadConfig(['--dry-run'], {
+      HERMES_HOME: home,
+      HERMES_PRESENCE_FILE: presenceFile,
+    });
+    const manager = new ActivityManager(config);
+    const snapshot = manager.collect(Date.now());
+    expect(snapshot.kind).toBe('idle');
+    expect(snapshot.dataSource).toBe('none');
+  });
+
+  it('prefers fresh live-feed over SQLite and classifies tools', () => {
+    const { home, presenceFile } = makeTempEnv();
+    const now = Date.now();
+    fs.writeFileSync(
+      presenceFile,
+      JSON.stringify({
+        version: 1,
+        source: 'plugin',
+        event: 'pre_tool_call',
+        activity: 'tool',
+        sessionId: 'sess-1',
+        profileName: 'default',
+        platform: 'cli',
+        model: 'gpt-5',
+        provider: 'openai',
+        toolName: 'write_file',
+        startedAtMs: now - 5000,
+        updatedAtMs: now - 1000,
+      }),
+    );
+
+    const config = loadConfig(['--dry-run'], {
+      HERMES_HOME: home,
+      HERMES_PRESENCE_FILE: presenceFile,
+      PRIVACY_HIDE_MODEL: 'false',
+      PRIVACY_HIDE_TOOL: 'false',
+    });
+    const manager = new ActivityManager(config);
+    const snapshot = manager.collect(now);
+
+    expect(snapshot.kind).toBe('writing');
+    expect(snapshot.dataSource).toBe('live-plugin');
+    expect(snapshot.isLive).toBe(true);
+    expect(snapshot.model).toBe('gpt-5');
+    expect(snapshot.toolEmoji).toBe('✍️');
+  });
+
+  it('redacts sensitive metadata in stealth mode', () => {
+    const { home, presenceFile } = makeTempEnv();
+    const now = Date.now();
+    fs.writeFileSync(
+      presenceFile,
+      JSON.stringify({
+        version: 1,
+        source: 'gateway-hook',
+        event: 'agent:step',
+        activity: 'tool',
+        sessionId: 'sess-2',
+        profileName: 'coding',
+        platform: 'telegram',
+        model: 'claude-4',
+        provider: 'anthropic',
+        toolName: 'terminal',
+        startedAtMs: now - 5000,
+        updatedAtMs: now - 500,
+      }),
+    );
+
+    const config = loadConfig(['--dry-run', '--stealth'], {
+      HERMES_HOME: home,
+      HERMES_PRESENCE_FILE: presenceFile,
+    });
+    const manager = new ActivityManager(config);
+    const snapshot = manager.collect(now);
+
+    expect(snapshot.model).toBeNull();
+    expect(snapshot.provider).toBeNull();
+    expect(snapshot.toolName).toBeNull();
+    expect(snapshot.profileName).toBe('default');
+    expect(snapshot.toolLabel).toBe('Working on a task');
+  });
+});

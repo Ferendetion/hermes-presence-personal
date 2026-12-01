@@ -1,0 +1,122 @@
+export type ActivityKind =
+  | 'thinking'
+  | 'terminal'
+  | 'reading'
+  | 'writing'
+  | 'browser'
+  | 'tool'
+  | 'idle'
+  | 'completed'
+  | 'error';
+
+export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+
+export interface PrivacyConfig {
+  stealthMode: boolean;
+  hideSessionTitle: boolean;
+  hideModel: boolean;
+  hideTool: boolean;
+  hideGitBranch: boolean;
+  hideTokens: boolean;
+  hideRepo: boolean;
+}
+
+export interface DisplayConfig {
+  appName: string;
+  largeImageKey: string;
+  largeImageText: string;
+  smallImageKey: string;
+  idleText: string;
+  showElapsedTime: boolean;
+  repoButtonLabel: string;
+  repoUrl: string;
+}
+
+export interface AppConfig {
+  discordClientId: string;
+  hermesHome: string;
+  presenceFile: string;
+  pollIntervalMs: number;
+  rpcMinUpdateIntervalMs: number;
+  staleSessionSeconds: number;
+  liveFeedTtlSeconds: number;
+  logLevel: LogLevel;
+  includeProfiles: string[];
+  excludedProfiles: string[];
+  privacy: PrivacyConfig;
+  display: DisplayConfig;
+  dryRun: boolean;
+}
+
+export interface ToolClassification {
+  kind: Exclude<ActivityKind, 'thinking' | 'idle' | 'completed' | 'error'>;
+  label: string;
+  emoji: string;
+}
+
+export interface LiveFeedState {
+  version: number;
+  source: 'plugin' | 'gateway-hook';
+  event: string;
+  activity: ActivityKind;
+  sessionId?: string;
+  profileName?: string;
+  platform?: string;
+  model?: string;
+  provider?: string;
+  toolName?: string;
+  iteration?: number;
+  errorCode?: string;
+  startedAtMs?: number;
+  updatedAtMs: number;
+}
+
+export interface SqliteSessionRecord {
+  id: string;
+  source: string;
+  model: string | null;
+  provider: string | null;
+  profileName: string;
+  title: string | null;
+  gitBranch: string | null;
+  startedAtMs: number;
+  endedAtMs: number | null;
+  lastActivityAtMs: number;
+  lastActivityDescription: string | null;
+  toolCallCount: number;
+  inputTokens: number;
+  outputTokens: number;
+  latestToolName: string | null;
+  latestRole: string | null;
+}
+
+export interface ActivitySnapshot {
+  kind: ActivityKind;
+  dataSource: 'live-plugin' | 'live-gateway' | 'sqlite' | 'none';
+  profileName: string;
+  platform: string | null;
+  model: string | null;
+  provider: string | null;
+  toolName: string | null;
+  toolLabel: string | null;
+  toolEmoji: string | null;
+  sessionTitle: string | null;
+  gitBranch: string | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  activeSessionCount: number;
+  startedAtMs: number | null;
+  lastActivityAtMs: number | null;
+  isLive: boolean;
+}
+
+export interface DiscordPresencePayload {
+  details: string;
+  state: string;
+  startTimestamp?: number;
+  largeImageKey?: string;
+  largeImageText?: string;
+  smallImageKey?: string;
+  smallImageText?: string;
+  buttons?: Array<{ label: string; url: string }>;
+}

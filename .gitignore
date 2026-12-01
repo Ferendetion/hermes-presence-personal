@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
+
+# Databases & runtime state
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+live-state.json
+presence/
+
+# Logs & caches
+logs/
+*.log
+.cache/
+coverage/
+__pycache__/
+*.pyc
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

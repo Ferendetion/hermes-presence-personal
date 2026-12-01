@@ -1,0 +1,37 @@
+{
+  "name": "hermes-presence-personal",
+  "version": "1.0.0",
+  "description": "Independent, privacy-first Discord Rich Presence companion for Hermes Agent on Windows",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "dry-run": "tsx src/index.ts --dry-run --verbose",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": [
+    "hermes-agent",
+    "discord-rpc",
+    "rich-presence",
+    "typescript",
+    "windows"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "@xhayper/discord-rpc": "^1.5.1",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  }
+}

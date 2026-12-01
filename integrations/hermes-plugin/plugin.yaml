@@ -1,0 +1,3 @@
+name: hermes-presence
+version: "1.0.0"
+description: Emits sanitized real-time activity metadata to a local JSON file for the Discord Rich Presence companion (CLI and Gateway).

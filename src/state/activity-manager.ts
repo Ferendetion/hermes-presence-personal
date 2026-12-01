@@ -1,0 +1,176 @@
+import { readLiveFeed } from '../hermes/live-feed.js';
+import { scanAllProfileDatabases } from '../hermes/sqlite-monitor.js';
+import { classifyTool } from '../hermes/tool-classifier.js';
+import type { Logger } from '../logger.js';
+import type { ActivityKind, ActivitySnapshot, AppConfig, SqliteSessionRecord } from '../types.js';
+
+function applyPrivacy(snapshot: ActivitySnapshot, config: AppConfig): ActivitySnapshot {
+  const p = config.privacy;
+  if (p.stealthMode) {
+    return {
+      ...snapshot,
+      profileName: 'default',
+      platform: null,
+      model: null,
+      provider: null,
+      toolName: null,
+      toolLabel: snapshot.kind === 'idle' ? null : 'Working on a task',
+      toolEmoji: snapshot.kind === 'idle' ? '💤' : '🤖',
+      sessionTitle: null,
+      gitBranch: null,
+      inputTokens: null,
+      outputTokens: null,
+    };
+  }
+
+  return {
+    ...snapshot,
+    sessionTitle: p.hideSessionTitle ? null : snapshot.sessionTitle,
+    model: p.hideModel ? null : snapshot.model,
+    provider: p.hideModel ? null : snapshot.provider,
+    toolName: p.hideTool ? null : snapshot.toolName,
+    toolLabel: p.hideTool ? null : snapshot.toolLabel,
+    toolEmoji: p.hideTool ? null : snapshot.toolEmoji,
+    gitBranch: p.hideGitBranch ? null : snapshot.gitBranch,
+    inputTokens: p.hideTokens ? null : snapshot.inputTokens,
+    outputTokens: p.hideTokens ? null : snapshot.outputTokens,
+  };
+}
+
+function inferKindFromSqlite(session: SqliteSessionRecord, nowMs: number): ActivityKind {
+  const ageMs = nowMs - session.lastActivityAtMs;
+  if (ageMs > 120_000) {
+    return 'idle';
+  }
+  if (session.latestToolName) {
+    return classifyTool(session.latestToolName).kind;
+  }
+  if (session.latestRole === 'user') {
+    return 'thinking';
+  }
+  if (session.latestRole === 'assistant') {
+    return ageMs < 15_000 ? 'thinking' : 'idle';
+  }
+  return 'thinking';
+}
+
+export class ActivityManager {
+  private readonly config: AppConfig;
+  private readonly logger?: Logger;
+
+  constructor(config: AppConfig, logger?: Logger) {
+    this.config = config;
+    this.logger = logger;
+  }
+
+  collect(nowMs: number = Date.now()): ActivitySnapshot {
+    const live = readLiveFeed(
+      this.config.presenceFile,
+      this.config.liveFeedTtlSeconds,
+      nowMs,
+      this.logger,
+    );
+
+    const sqliteSessions = scanAllProfileDatabases(
+      this.config.hermesHome,
+      this.config.includeProfiles,
+      this.config.excludedProfiles,
+      this.config.staleSessionSeconds,
+      nowMs,
+      this.logger,
+    );
+
+    const matchingSqlite = live?.sessionId
+      ? sqliteSessions.find((s) => s.id === live.sessionId) ?? sqliteSessions[0]
+      : sqliteSessions[0];
+
+    if (live) {
+      const profileAllowed =
+        this.config.includeProfiles.length === 0 ||
+        this.config.includeProfiles.some(
+          (p) => p.toLowerCase() === (live.profileName ?? 'default').toLowerCase(),
+        );
+      const profileExcluded = this.config.excludedProfiles.some(
+        (p) => p.toLowerCase() === (live.profileName ?? 'default').toLowerCase(),
+      );
+
+      if (profileAllowed && !profileExcluded) {
+        const toolMeta = live.toolName ? classifyTool(live.toolName) : null;
+        const kind: ActivityKind =
+          live.activity === 'tool' && toolMeta ? toolMeta.kind : live.activity;
+
+        const snapshot: ActivitySnapshot = {
+          kind,
+          dataSource: live.source === 'gateway-hook' ? 'live-gateway' : 'live-plugin',
+          profileName: live.profileName ?? matchingSqlite?.profileName ?? 'default',
+          platform: live.platform ?? matchingSqlite?.source ?? null,
+          model: live.model ?? matchingSqlite?.model ?? null,
+          provider: live.provider ?? matchingSqlite?.provider ?? null,
+          toolName: live.toolName ?? null,
+          toolLabel: toolMeta?.label ?? null,
+          toolEmoji: toolMeta?.emoji ?? null,
+          sessionTitle: matchingSqlite?.title ?? null,
+          gitBranch: matchingSqlite?.gitBranch ?? null,
+          inputTokens: matchingSqlite?.inputTokens ?? null,
+          outputTokens: matchingSqlite?.outputTokens ?? null,
+          activeSessionCount: Math.max(1, sqliteSessions.length),
+          startedAtMs: live.startedAtMs ?? matchingSqlite?.startedAtMs ?? live.updatedAtMs,
+          lastActivityAtMs: live.updatedAtMs,
+          isLive: true,
+        };
+        return applyPrivacy(snapshot, this.config);
+      }
+    }
+
+    if (matchingSqlite) {
+      const kind = inferKindFromSqlite(matchingSqlite, nowMs);
+      const toolMeta = matchingSqlite.latestToolName
+        ? classifyTool(matchingSqlite.latestToolName)
+        : null;
+
+      const snapshot: ActivitySnapshot = {
+        kind,
+        dataSource: 'sqlite',
+        profileName: matchingSqlite.profileName,
+        platform: matchingSqlite.source,
+        model: matchingSqlite.model,
+        provider: matchingSqlite.provider,
+        toolName: matchingSqlite.latestToolName,
+        toolLabel: toolMeta?.label ?? null,
+        toolEmoji: toolMeta?.emoji ?? null,
+        sessionTitle: matchingSqlite.title,
+        gitBranch: matchingSqlite.gitBranch,
+        inputTokens: matchingSqlite.inputTokens,
+        outputTokens: matchingSqlite.outputTokens,
+        activeSessionCount: sqliteSessions.length,
+        startedAtMs: matchingSqlite.startedAtMs,
+        lastActivityAtMs: matchingSqlite.lastActivityAtMs,
+        isLive: false,
+      };
+      return applyPrivacy(snapshot, this.config);
+    }
+
+    return applyPrivacy(
+      {
+        kind: 'idle',
+        dataSource: 'none',
+        profileName: 'default',
+        platform: null,
+        model: null,
+        provider: null,
+        toolName: null,
+        toolLabel: null,
+        toolEmoji: '💤',
+        sessionTitle: null,
+        gitBranch: null,
+        inputTokens: null,
+        outputTokens: null,
+        activeSessionCount: 0,
+        startedAtMs: null,
+        lastActivityAtMs: null,
+        isLive: false,
+      },
+      this.config,
+    );
+  }
+}

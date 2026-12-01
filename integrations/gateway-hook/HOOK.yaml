@@ -1,0 +1,10 @@
+name: hermes-presence-gateway
+description: Writes sanitized Gateway lifecycle activity to a local JSON file for the Discord Rich Presence companion (Gateway sessions only).
+events:
+  - gateway:startup
+  - session:start
+  - session:end
+  - session:reset
+  - agent:start
+  - agent:step
+  - agent:end
