@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { readEffort } from '../hermes/effort.js';
 import { readLiveFeed } from '../hermes/live-feed.js';
 import { scanAllProfileDatabases } from '../hermes/sqlite-monitor.js';
 import { classifyTool } from '../hermes/tool-classifier.js';
@@ -89,6 +90,8 @@ export class ActivityManager {
   private readonly anchorFile: string;
   private readonly lastActivityFile: string;
   private lastActivity: LastActivity | null;
+  private effortCache: string | null = null;
+  private effortCacheAtMs = 0;
 
   constructor(config: AppConfig, logger?: Logger) {
     this.config = config;
@@ -212,6 +215,21 @@ export class ActivityManager {
     return this.resolveSteadyStartMs(null, nowMs);
   }
 
+  /** Cached reasoning-effort lookup (config.yaml changes are picked up within 5s). */
+  private effortLevel(): string | null {
+    const now = Date.now();
+    if (this.effortCache && now - this.effortCacheAtMs < 5000) {
+      return this.effortCache;
+    }
+    const info = readEffort(this.config.hermesHome);
+    this.effortCache = info.level;
+    this.effortCacheAtMs = now;
+    if (info.source === 'none') {
+      this.logger?.debug('No reasoning effort found in Hermes config');
+    }
+    return this.effortCache;
+  }
+
   collect(nowMs: number = Date.now()): ActivitySnapshot {
     const live = readLiveFeed(
       this.config.presenceFile,
@@ -269,6 +287,7 @@ export class ActivityManager {
           ),
           lastActivityAtMs: live.updatedAtMs,
           isLive: true,
+          effort: this.effortLevel(),
         };
         const remembered = this.rememberActivity(
           kind,
@@ -306,6 +325,7 @@ export class ActivityManager {
         startedAtMs: this.resolveSteadyStartMs(null, nowMs),
         lastActivityAtMs: matchingSqlite.lastActivityAtMs,
         isLive: false,
+        effort: this.effortLevel(),
       };
       const remembered = this.rememberActivity(
         kind,

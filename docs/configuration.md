@@ -13,6 +13,7 @@ All settings live in `.env` (copy from `.env.example`). Every value also has a C
 | `RPC_SMALL_IMAGE_KEY` | bundled HTTPS icon | Fallback small icon when no model icon applies. |
 | `RPC_MODEL_ICONS_ENABLED` | `true` | Show an AI-model icon as the small image. |
 | `RPC_MODEL_ASSET_MAP` | *(empty)* | Extra model → icon map, e.g. `gpt=custom-key,claude=https://…png`. |
+| `RPC_SHOW_EFFORT` | `true` | Show Hermes reasoning effort (`agent.reasoning_effort`) in the state line. |
 | `RPC_IDLE_TEXT` | `Idle — waiting for tasks` | Text shown while idle. |
 | `RPC_SHOW_ELAPSED_TIME` | `true` | Show the single global timer. |
 | `RPC_REPO_BUTTON_LABEL` / `RPC_REPO_URL` | `View Project` / *(empty)* | Optional button. |
@@ -23,6 +24,7 @@ All settings live in `.env` (copy from `.env.example`). Every value also has a C
 |---|---|---|
 | `HERMES_HOME` | `%LOCALAPPDATA%\hermes` (`~/.hermes` elsewhere) | Hermes data directory. |
 | `HERMES_PRESENCE_FILE` | `<hermes>/presence/live-state.json` | Live feed written by the plugin. |
+| `HERMES_REASONING_EFFORT` | *(from config.yaml)* | Override the effort label shown on Discord. |
 | `INCLUDE_PROFILES` | *(all)* | Comma-separated allowlist. |
 | `EXCLUDED_PROFILES` | `routing-agent,hermes-admin` | Comma-separated blocklist. |
 

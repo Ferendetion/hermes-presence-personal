@@ -28,6 +28,7 @@ export interface DisplayConfig {
   smallImageKey: string;
   modelIconsEnabled: boolean;
   modelAssetMap: Record<string, string>;
+  showEffort: boolean;
   idleText: string;
   showElapsedTime: boolean;
   repoButtonLabel: string;
@@ -110,6 +111,8 @@ export interface ActivitySnapshot {
   startedAtMs: number | null;
   lastActivityAtMs: number | null;
   isLive: boolean;
+  /** Reasoning effort configured in Hermes (medium/high/...), shown instead of "live". */
+  effort?: string | null;
   /** Last non-idle activity, replayed under the idle text. */
   lastActivity?: LastActivity | null;
 }

@@ -82,8 +82,8 @@ export function mapSnapshotToPresence(
         stateParts.push(`${total.toLocaleString('en-US')} tok`);
       }
     }
-    if (snapshot.isLive && !privacy.stealthMode) {
-      stateParts.push('live');
+    if (display.showEffort && snapshot.effort && !privacy.stealthMode) {
+      stateParts.push(`${snapshot.effort} effort`);
     }
   }
 

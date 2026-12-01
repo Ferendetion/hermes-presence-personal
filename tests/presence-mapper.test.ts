@@ -27,6 +27,19 @@ function baseSnapshot(overrides: Partial<ActivitySnapshot> = {}): ActivitySnapsh
 }
 
 describe('presence-mapper', () => {
+  it('shows the reasoning effort instead of a live badge', () => {
+    const config = loadConfig(['--dry-run'], { PRIVACY_HIDE_MODEL: 'false' });
+    const payload = mapSnapshotToPresence(baseSnapshot({ effort: 'medium' }), config);
+    expect(payload.state).toContain('medium effort');
+    expect(payload.state).not.toContain('live');
+  });
+
+  it('drops the effort token when RPC_SHOW_EFFORT is false', () => {
+    const config = loadConfig(['--dry-run'], { RPC_SHOW_EFFORT: 'false' });
+    const payload = mapSnapshotToPresence(baseSnapshot({ effort: 'high' }), config);
+    expect(payload.state).not.toContain('effort');
+  });
+
   it('formats active presence with model and live badge', () => {
     const config = loadConfig(['--dry-run'], {
       PRIVACY_HIDE_MODEL: 'false',
@@ -34,7 +47,7 @@ describe('presence-mapper', () => {
     const payload = mapSnapshotToPresence(baseSnapshot(), config);
     expect(payload.details).toContain('Running terminal command');
     expect(payload.state).toContain('openai/gpt-5');
-    expect(payload.state).toContain('live');
+    expect(payload.state).not.toContain('live');
     expect(payload.startTimestamp).toBe(1_750_000_000_000);
   });
 

@@ -218,6 +218,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
       ).trim(),
       modelIconsEnabled: parseBool(env.RPC_MODEL_ICONS_ENABLED, true),
       modelAssetMap: parseAssetMap(env.RPC_MODEL_ASSET_MAP),
+      showEffort: parseBool(env.RPC_SHOW_EFFORT, true),
       idleText: (env.RPC_IDLE_TEXT ?? 'Idle — waiting for tasks').trim(),
       showElapsedTime: parseBool(env.RPC_SHOW_ELAPSED_TIME, true),
       repoButtonLabel: (env.RPC_REPO_BUTTON_LABEL ?? 'View Project').trim() || 'View Project',
