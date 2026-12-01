@@ -287,7 +287,7 @@ export class ActivityManager {
           ),
           lastActivityAtMs: live.updatedAtMs,
           isLive: true,
-          effort: this.effortLevel(),
+          effort: matchingSqlite?.effort ?? this.effortLevel(),
         };
         const remembered = this.rememberActivity(
           kind,
@@ -325,7 +325,7 @@ export class ActivityManager {
         startedAtMs: this.resolveSteadyStartMs(null, nowMs),
         lastActivityAtMs: matchingSqlite.lastActivityAtMs,
         isLive: false,
-        effort: this.effortLevel(),
+        effort: matchingSqlite.effort ?? this.effortLevel(),
       };
       const remembered = this.rememberActivity(
         kind,

@@ -91,6 +91,8 @@ export interface SqliteSessionRecord {
   outputTokens: number;
   latestToolName: string | null;
   latestRole: string | null;
+  /** Per-session reasoning effort (sessions.model_config.reasoning_config.effort). */
+  effort: string | null;
 }
 
 export interface ActivitySnapshot {

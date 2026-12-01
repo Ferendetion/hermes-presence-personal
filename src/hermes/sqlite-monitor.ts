@@ -56,6 +56,24 @@ function getTableColumns(db: DatabaseSync, tableName: string): Set<string> {
   return new Set(rows.map((r) => r.name).filter((n): n is string => typeof n === 'string'));
 }
 
+function parseSessionEffort(modelConfig: unknown): string | null {
+  if (typeof modelConfig !== 'string' || modelConfig.trim() === '') return null;
+  try {
+    const parsed = JSON.parse(modelConfig) as Record<string, unknown>;
+    const reasoning = parsed.reasoning_config as Record<string, unknown> | undefined;
+    if (reasoning && reasoning.enabled === false) return null;
+    const raw =
+      (reasoning?.effort as unknown) ??
+      (reasoning?.level as unknown) ??
+      (parsed.reasoning_effort as unknown);
+    if (typeof raw !== 'string') return null;
+    const cleaned = raw.trim().toLowerCase();
+    return cleaned === '' ? null : cleaned;
+  } catch {
+    return null;
+  }
+}
+
 function toMs(epochSeconds: unknown, fallbackMs: number): number {
   if (typeof epochSeconds === 'number' && Number.isFinite(epochSeconds) && epochSeconds > 0) {
     return epochSeconds > 1e12 ? epochSeconds : Math.round(epochSeconds * 1000);
@@ -94,6 +112,7 @@ export function queryProfileDatabase(
       sessionCols.has('tool_call_count') ? 'tool_call_count' : '0 AS tool_call_count',
       sessionCols.has('input_tokens') ? 'input_tokens' : '0 AS input_tokens',
       sessionCols.has('output_tokens') ? 'output_tokens' : '0 AS output_tokens',
+      sessionCols.has('model_config') ? 'model_config' : 'NULL AS model_config',
     ];
 
     const cutoffEpochSec = (nowMs - staleSessionSeconds * 1000) / 1000;
@@ -176,6 +195,7 @@ export function queryProfileDatabase(
         outputTokens: typeof row.output_tokens === 'number' ? row.output_tokens : 0,
         latestToolName,
         latestRole,
+        effort: parseSessionEffort(row.model_config),
       };
     });
   } catch (err) {

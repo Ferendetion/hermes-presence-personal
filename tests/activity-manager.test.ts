@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 import { ActivityManager } from '../src/state/activity-manager.js';
@@ -211,6 +212,30 @@ describe('ActivityManager', () => {
     const secondManager = new ActivityManager(config);
     const snapshot = secondManager.collect(t0 + 5_000);
     expect(snapshot.startedAtMs).toBe(t0);
+  });
+
+  it('prefers the session effort over the global config value', () => {
+    const { home, presenceFile } = makeTempEnv();
+    const nowSec = 1_750_000_000;
+    const db = new DatabaseSync(path.join(home, 'state.db'));
+    db.exec(`CREATE TABLE sessions (id TEXT PRIMARY KEY, started_at REAL NOT NULL, model_config TEXT);`);
+    db.prepare(`INSERT INTO sessions (id, started_at, model_config) VALUES (?, ?, ?)`).run(
+      'sess-high',
+      nowSec - 10,
+      JSON.stringify({ reasoning_config: { enabled: true, effort: 'high' } }),
+    );
+    db.close();
+    fs.writeFileSync(
+          path.join(home, 'config.yaml'),
+          ['agent:', '  reasoning_effort: medium', ''].join('\n'),
+        );
+
+    const config = loadConfig(['--dry-run'], {
+      HERMES_HOME: home,
+      HERMES_PRESENCE_FILE: presenceFile,
+    });
+    const snapshot = new ActivityManager(config).collect(nowSec * 1000);
+    expect(snapshot.effort).toBe('high');
   });
 
   it('remembers the last activity and replays it while idle', () => {

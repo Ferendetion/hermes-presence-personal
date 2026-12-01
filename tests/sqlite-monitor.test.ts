@@ -108,6 +108,23 @@ describe('sqlite-monitor', () => {
     expect(sessions[1].inputTokens).toBe(100);
   });
 
+  it('reads the per-session reasoning effort from model_config', () => {
+    const home = makeTempHermesHome();
+    const nowSec = 1_750_000_000;
+    const dbPath = path.join(home, 'state.db');
+    const db = new DatabaseSync(dbPath);
+    db.exec(`CREATE TABLE sessions (id TEXT PRIMARY KEY, started_at REAL NOT NULL, model_config TEXT);`);
+    db.prepare(`INSERT INTO sessions (id, started_at, model_config) VALUES (?, ?, ?)`).run(
+      's-effort',
+      nowSec - 5,
+      JSON.stringify({ model: 'deepseek-v4.1', reasoning_config: { enabled: true, effort: 'high' } }),
+    );
+    db.close();
+
+    const sessions = scanAllProfileDatabases(home, [], [], 1800, nowSec * 1000);
+    expect(sessions[0].effort).toBe('high');
+  });
+
   it('handles minimal schema without optional columns', () => {
     const home = makeTempHermesHome();
     const nowSec = 1_750_000_000;
