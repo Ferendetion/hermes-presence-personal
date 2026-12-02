@@ -208,7 +208,6 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
       hideRepo: parseBool(env.PRIVACY_HIDE_REPO, true),
     },
     display: {
-      appName: (env.RPC_APP_NAME ?? 'Hermes Agent').trim() || 'Hermes Agent',
       largeImageKey: (
         env.RPC_LARGE_IMAGE_KEY ?? 'https://files.catbox.moe/av2xhh.png'
       ).trim(),

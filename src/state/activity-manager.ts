@@ -34,7 +34,6 @@ function applyPrivacy(snapshot: ActivitySnapshot, config: AppConfig): ActivitySn
             kind: snapshot.lastActivity.kind,
             toolLabel: 'Working on a task',
             toolEmoji: '🤖',
-            atMs: snapshot.lastActivity.atMs,
             model: null,
             provider: null,
           }
@@ -106,12 +105,11 @@ export class ActivityManager {
     try {
       if (!fs.existsSync(this.lastActivityFile)) return null;
       const raw = JSON.parse(fs.readFileSync(this.lastActivityFile, 'utf8')) as Partial<LastActivity>;
-      if (typeof raw.kind === 'string' && typeof raw.atMs === 'number') {
+      if (typeof raw.kind === 'string') {
         return {
           kind: raw.kind as ActivityKind,
           toolLabel: typeof raw.toolLabel === 'string' ? raw.toolLabel : null,
           toolEmoji: typeof raw.toolEmoji === 'string' ? raw.toolEmoji : null,
-          atMs: raw.atMs,
           model: typeof raw.model === 'string' ? raw.model : null,
           provider: typeof raw.provider === 'string' ? raw.provider : null,
         };
@@ -126,12 +124,11 @@ export class ActivityManager {
     kind: ActivityKind,
     toolLabel: string | null,
     toolEmoji: string | null,
-    atMs: number,
     model: string | null = null,
     provider: string | null = null,
   ): LastActivity {
     if (kind === 'idle') {
-      return this.lastActivity ?? { kind, toolLabel, toolEmoji, atMs, model, provider };
+      return this.lastActivity ?? { kind, toolLabel, toolEmoji, model, provider };
     }
     const previous = this.lastActivity;
     const nextModel = model ?? previous?.model ?? null;
@@ -150,7 +147,6 @@ export class ActivityManager {
       kind,
       toolLabel,
       toolEmoji,
-      atMs,
       model: nextModel,
       provider: nextProvider,
     };
@@ -268,7 +264,6 @@ export class ActivityManager {
 
         const snapshot: ActivitySnapshot = {
           kind,
-          dataSource: live.source === 'gateway-hook' ? 'live-gateway' : 'live-plugin',
           profileName: live.profileName ?? matchingSqlite?.profileName ?? 'default',
           platform: live.platform ?? matchingSqlite?.source ?? null,
           model: live.model ?? matchingSqlite?.model ?? null,
@@ -293,7 +288,6 @@ export class ActivityManager {
           kind,
           snapshot.toolLabel,
           snapshot.toolEmoji,
-          live.updatedAtMs,
           snapshot.model,
           snapshot.provider,
         );
@@ -309,7 +303,6 @@ export class ActivityManager {
 
       const snapshot: ActivitySnapshot = {
         kind,
-        dataSource: 'sqlite',
         profileName: matchingSqlite.profileName,
         platform: matchingSqlite.source,
         model: matchingSqlite.model,
@@ -331,7 +324,6 @@ export class ActivityManager {
         kind,
         snapshot.toolLabel,
         snapshot.toolEmoji,
-        matchingSqlite.lastActivityAtMs,
         snapshot.model,
         snapshot.provider,
       );
@@ -341,7 +333,6 @@ export class ActivityManager {
     return applyPrivacy(
       {
         kind: 'idle',
-        dataSource: 'none',
         profileName: 'default',
         platform: null,
         model: null,

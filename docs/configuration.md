@@ -7,7 +7,6 @@ All settings live in `.env` (copy from `.env.example`). Every value also has a C
 | Variable | Default | Meaning |
 |---|---|---|
 | `DISCORD_CLIENT_ID` | `1577330281378095155` (shared) | Discord Application ID. Leave empty to use the shared one, or set your own so the card shows your app name. |
-| `RPC_APP_NAME` | `Hermes Agent` | Name shown on the card. |
 | `RPC_LARGE_IMAGE_KEY` | bundled HTTPS icon | Large image: art-asset key **or** any `https://` image URL. |
 | `RPC_LARGE_IMAGE_TEXT` | `Hermes Agent` | Tooltip under the large image. |
 | `RPC_SMALL_IMAGE_KEY` | bundled HTTPS icon | Fallback small icon when no model icon applies. |

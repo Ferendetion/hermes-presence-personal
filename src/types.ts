@@ -22,7 +22,6 @@ export interface PrivacyConfig {
 }
 
 export interface DisplayConfig {
-  appName: string;
   largeImageKey: string;
   largeImageText: string;
   smallImageKey: string;
@@ -97,7 +96,6 @@ export interface SqliteSessionRecord {
 
 export interface ActivitySnapshot {
   kind: ActivityKind;
-  dataSource: 'live-plugin' | 'live-gateway' | 'sqlite' | 'none';
   profileName: string;
   platform: string | null;
   model: string | null;
@@ -123,7 +121,6 @@ export interface LastActivity {
   kind: ActivityKind;
   toolLabel: string | null;
   toolEmoji: string | null;
-  atMs: number;
   model?: string | null;
   provider?: string | null;
 }

@@ -7,7 +7,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)](#requirements)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.5-339933?logo=node.js&logoColor=white)](#requirements)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](#development)
-[![Tests](https://img.shields.io/badge/tests-49%20passing-23a55a)](#development)
+[![Tests](https://img.shields.io/badge/tests-53%20passing-23a55a)](#development)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <img src="assets/preview.png" alt="Discord presence preview" width="70%">
@@ -51,20 +51,13 @@ npm install
 <details>
 <summary><b>Manual install / custom Hermes location</b></summary>
 
-```bat
-scripts\install.bat
-```
-
-Or step by step:
-
 ```powershell
-npm install --ignore-scripts
-npm run build
-powershell -ExecutionPolicy Bypass -File scripts\install-hermes-plugin.ps1
-npm start
+npm install --ignore-scripts   # skip auto-setup
+npm run setup                  # build + install/enable the plugin + start the companion
 ```
 
-Disable auto-setup with `HERMES_PRESENCE_SKIP_AUTOSETUP=1`; re-run it any time with `npm run setup`.
+`npm run setup` accepts `HERMES_HOME` when Hermes lives outside `%LOCALAPPDATA%\hermes`.
+Disable the automatic run with `HERMES_PRESENCE_SKIP_AUTOSETUP=1`.
 </details>
 
 ---

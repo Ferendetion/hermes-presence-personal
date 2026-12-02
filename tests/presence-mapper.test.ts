@@ -6,7 +6,6 @@ import type { ActivitySnapshot } from '../src/types.js';
 function baseSnapshot(overrides: Partial<ActivitySnapshot> = {}): ActivitySnapshot {
   return {
     kind: 'terminal',
-    dataSource: 'live-plugin',
     profileName: 'default',
     platform: 'cli',
     model: 'gpt-5',
@@ -86,7 +85,6 @@ describe('presence-mapper', () => {
           kind: 'reading',
           toolLabel: 'Reading files',
           toolEmoji: '📖',
-          atMs: 1_750_000_000_000,
           model: 'tokenharbor/deepseek-v4.1-flash:free',
           provider: 'custom:local-(localhost:20128)',
         },
@@ -121,7 +119,6 @@ describe('presence-mapper', () => {
           kind: 'terminal',
           toolLabel: 'Running terminal command',
           toolEmoji: '💻',
-          atMs: 1_750_000_000_000,
           model: 'tokenharbor/deepseek-v4.1-flash:free',
           provider: 'custom:local-(localhost:20128)',
         },
@@ -143,7 +140,6 @@ describe('presence-mapper', () => {
           kind: 'terminal',
           toolLabel: 'Running terminal command',
           toolEmoji: '💻',
-          atMs: 1_750_000_000_000,
           model: 'gpt-5',
           provider: 'openai',
         },

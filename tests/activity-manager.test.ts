@@ -33,7 +33,6 @@ describe('ActivityManager', () => {
     const manager = new ActivityManager(config);
     const snapshot = manager.collect(Date.now());
     expect(snapshot.kind).toBe('idle');
-    expect(snapshot.dataSource).toBe('none');
   });
 
   it('prefers fresh live-feed over SQLite and classifies tools', () => {
@@ -67,7 +66,6 @@ describe('ActivityManager', () => {
     const snapshot = manager.collect(now);
 
     expect(snapshot.kind).toBe('writing');
-    expect(snapshot.dataSource).toBe('live-plugin');
     expect(snapshot.isLive).toBe(true);
     expect(snapshot.model).toBe('gpt-5');
     expect(snapshot.toolEmoji).toBe('✍️');

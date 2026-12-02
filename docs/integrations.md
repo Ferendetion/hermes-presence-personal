@@ -18,10 +18,10 @@ It writes only sanitized metadata (activity kind, model, provider, tool name, ti
 `<hermes home>/presence/live-state.json`. It also auto-starts the companion once per boot when
 `companion-path.txt` points at a built checkout.
 
-Installed automatically by `npm install` (see `scripts/auto-setup.mjs`); manually:
+Installed automatically by `npm install` (see `scripts/auto-setup.mjs`); to re-run it:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install-hermes-plugin.ps1
+npm run setup
 ```
 
 ## 2. Gateway hook (Gateway sessions only)

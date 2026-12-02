@@ -2,7 +2,6 @@
   "name": "hermes-presence-personal",
   "version": "1.0.0",
   "description": "Discord Rich Presence companion for Hermes Agent \u2014 live activity, model icons, effort, Windows-first",
-  "main": "dist/index.js",
   "type": "module",
   "scripts": {
     "build": "tsc",
