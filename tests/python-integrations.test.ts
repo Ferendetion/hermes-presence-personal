@@ -1,10 +1,17 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const tempDirs: string[] = [];
+
+// Pick any available interpreter, and skip the suite when Python is absent (CI runners vary).
+const PYTHON = ['python', 'python3'].find(
+  (cmd) => spawnSync(cmd, ['--version'], { stdio: 'ignore' }).status === 0,
+);
+const describePython = PYTHON ? describe : describe.skip;
+const PY_TIMEOUT_MS = 30_000;
 
 function makeTempDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-rpc-py-'));
@@ -18,7 +25,7 @@ afterEach(() => {
   }
 });
 
-describe('Python Hermes integrations', () => {
+describePython('Python Hermes integrations', () => {
   it('Hermes plugin emits sanitized JSON and redacts prompts/args', () => {
     const hermesHome = makeTempDir();
     const pluginPath = path.resolve(process.cwd(), 'integrations', 'hermes-plugin', '__init__.py');
@@ -38,8 +45,9 @@ mod.register(Ctx())
 hooks["on_session_start"](session_id="s1", platform="cli", model="gpt-5")
 hooks["pre_tool_call"](session_id="s1", tool_name="terminal", args={"command": "SECRET_TOKEN_123"})
 `;
-    execFileSync('python', ['-c', script], {
+    execFileSync(PYTHON!, ['-c', script], {
       env: { ...process.env, HERMES_HOME: hermesHome },
+      timeout: PY_TIMEOUT_MS,
     });
 
     const outPath = path.join(hermesHome, 'presence', 'live-state.json');
@@ -50,7 +58,7 @@ hooks["pre_tool_call"](session_id="s1", tool_name="terminal", args={"command": "
     expect(parsed.activity).toBe('tool');
     expect(parsed.toolName).toBe('terminal');
     expect(parsed.model).toBe('gpt-5');
-  });
+  }, PY_TIMEOUT_MS);
 
   it('Gateway hook emits sanitized JSON and redacts messages/responses', () => {
     const hermesHome = makeTempDir();
@@ -72,8 +80,9 @@ mod.handle("agent:step", {
     "response": "PRIVATE_ASSISTANT_RESPONSE",
 })
 `;
-    execFileSync('python', ['-c', script], {
+    execFileSync(PYTHON!, ['-c', script], {
       env: { ...process.env, HERMES_HOME: hermesHome },
+      timeout: PY_TIMEOUT_MS,
     });
 
     const outPath = path.join(hermesHome, 'presence', 'live-state.json');
@@ -84,5 +93,5 @@ mod.handle("agent:step", {
     expect(parsed.source).toBe('gateway-hook');
     expect(parsed.activity).toBe('tool');
     expect(parsed.toolName).toBe('read_file');
-  });
+  }, PY_TIMEOUT_MS);
 });
