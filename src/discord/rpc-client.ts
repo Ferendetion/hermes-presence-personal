@@ -136,6 +136,22 @@ export class DiscordRpcManager {
     }
   }
 
+  /** Removes the activity card from the profile (used when presence is paused). */
+  async clearPresence(): Promise<void> {
+    this.lastSentJson = '';
+    this.lastSentAtMs = 0;
+    if (this.config.dryRun) return;
+    if (!this.connected || !this.client?.user) return;
+    try {
+      await this.client.user.clearActivity();
+      this.logger.debug('Cleared Discord presence');
+    } catch (err) {
+      this.logger.warn('Failed to clear Discord activity', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
   async stop(): Promise<void> {
     this.stopped = true;
     if (this.reconnectTimer) {

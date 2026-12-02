@@ -5,6 +5,7 @@ import { mapSnapshotToPresence } from './discord/presence-mapper.js';
 import { DiscordRpcManager } from './discord/rpc-client.js';
 import { Logger } from './logger.js';
 import { ActivityManager } from './state/activity-manager.js';
+import { isPaused, setPaused } from './state/pause.js';
 
 function isPidAlive(pid: number): boolean {
   if (!Number.isInteger(pid) || pid <= 0) return false;
@@ -93,6 +94,11 @@ Options:
   --dry-run, -n          Simulate activity & presence without connecting to Discord
   --verbose, -v          Enable debug logging
   --help, -h             Show this help message
+
+Commands:
+  pause                  Hide the Discord activity and keep the companion running
+  resume                 Show the activity again
+  status                 Print whether presence is paused
 `);
 }
 
@@ -106,6 +112,20 @@ async function main(): Promise<void> {
 
   const config = loadConfig(argv);
   const logger = new Logger(config.logLevel);
+
+  const command = argv.find((arg) => ['pause', 'resume', 'status'].includes(arg));
+  if (command) {
+    if (command === 'pause') {
+      setPaused(config.presenceFile, true);
+      logger.info('Presence paused — activity will be hidden within a few seconds.');
+    } else if (command === 'resume') {
+      setPaused(config.presenceFile, false);
+      logger.info('Presence resumed.');
+    } else {
+      logger.info(isPaused(config.presenceFile) ? 'Presence is PAUSED' : 'Presence is ACTIVE');
+    }
+    process.exit(0);
+  }
   const errors = validateConfig(config);
 
   if (errors.length > 0) {
@@ -136,8 +156,24 @@ async function main(): Promise<void> {
 
   await rpcManager.start();
 
+  let pausedState = false;
+
   const tick = async (): Promise<void> => {
     try {
+      const paused = isPaused(config.presenceFile);
+      if (paused !== pausedState) {
+        pausedState = paused;
+        if (paused) {
+          logger.info('Presence paused — clearing Discord activity');
+          await rpcManager.clearPresence();
+        } else {
+          logger.info('Presence resumed');
+        }
+      }
+      if (paused) {
+        return;
+      }
+
       const snapshot = activityManager.collect();
       const payload = mapSnapshotToPresence(snapshot, config);
       await rpcManager.updatePresence(payload);

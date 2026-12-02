@@ -76,6 +76,9 @@ Disable auto-setup with `HERMES_PRESENCE_SKIP_AUTOSETUP=1`; re-run it any time w
 | `npm start` | Connect to Discord and keep presence updated |
 | `npm run dry-run` | Print payloads, no Discord connection |
 | `node dist/index.js --stealth` | Start with every private field hidden |
+| `node dist/index.js pause` | Hide the card for a while (companion keeps running) |
+| `node dist/index.js resume` | Show it again |
+| `node dist/index.js status` | Check whether presence is paused |
 
 <details>
 <summary><b>Requirements</b></summary>
