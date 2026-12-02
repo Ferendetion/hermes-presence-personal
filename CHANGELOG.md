@@ -10,9 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [SemVer](htt
 - Three data sources: Hermes plugin hooks (CLI + Gateway), Gateway event hook, read-only SQLite fallback
   via `node:sqlite`.
 - Per-session model detection with provider prefixes stripped (`custom:local…` → bare model name).
-- Reasoning-effort display (`medium effort`, `high effort`) read from the active session, falling back to
-  `agent.reasoning_effort`.
-- Idle state replays the last activity (`Last: 💻 Running terminal command`) and keeps the model icon.
+- Reasoning-effort display as a short tag (`medium` → `med`, `high`, `xhigh`) read from the active session,
+  falling back to `agent.reasoning_effort`; the state line is compacted so it survives mobile truncation.
+- Idle keeps the AI model (name + icon) without replaying the last task.
 - Multi-profile scanning with `INCLUDE_PROFILES` / `EXCLUDED_PROFILES` and stale-session filtering.
 - Privacy controls (`PRIVACY_*`, `--stealth`) with safe defaults; no prompts, responses, arguments or paths.
 - Auto-reconnect with exponential backoff, update throttling, single-instance lock, dry-run mode.

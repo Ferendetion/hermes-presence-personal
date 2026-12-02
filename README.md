@@ -21,9 +21,9 @@
 | | |
 |---|---|
 | 💻 **Live activity** | Terminal, reading, editing, browser, subagents, thinking, errors — not just "online". |
-| 🤖 **Model-aware icon** | The small Discord image follows the active AI model (OpenAI, Claude, Gemini, DeepSeek, Grok, Qwen, Mistral, Ollama, Kimi, GLM). |
+| 🤖 **Model-aware icon** | The small Discord image follows the active AI model, and the state line stays short enough to read on mobile (`model · high`). |
 | 🔁 **Survives switches** | New session or new model → same continuous timer, no flicker. |
-| 🕘 **Idle that still tells a story** | Idle shows `Last: 💻 Running terminal command` and keeps the model icon. |
+| 🕘 **Idle that still shows context** | While idle the card keeps the AI model (name + icon); the last task is not repeated. |
 | 🔌 **Three data sources** | Hermes plugin (CLI + Gateway), Gateway hook, and a read-only SQLite fallback. |
 | 🔒 **Nothing private goes out** | Only a status line and a timer — never prompts, responses, arguments, or file paths. |
 

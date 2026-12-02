@@ -30,14 +30,15 @@ describe('presence-mapper', () => {
   it('shows the reasoning effort instead of a live badge', () => {
     const config = loadConfig(['--dry-run'], { PRIVACY_HIDE_MODEL: 'false' });
     const payload = mapSnapshotToPresence(baseSnapshot({ effort: 'medium' }), config);
-    expect(payload.state).toContain('medium effort');
+    expect(payload.state).toContain('med');
+    expect(payload.state).not.toContain('effort');
     expect(payload.state).not.toContain('live');
   });
 
   it('drops the effort token when RPC_SHOW_EFFORT is false', () => {
     const config = loadConfig(['--dry-run'], { RPC_SHOW_EFFORT: 'false' });
     const payload = mapSnapshotToPresence(baseSnapshot({ effort: 'high' }), config);
-    expect(payload.state).not.toContain('effort');
+    expect(payload.state).not.toContain('high');
   });
 
   it('formats active presence with model and live badge', () => {
@@ -46,7 +47,7 @@ describe('presence-mapper', () => {
     });
     const payload = mapSnapshotToPresence(baseSnapshot(), config);
     expect(payload.details).toContain('Running terminal command');
-    expect(payload.state).toContain('openai/gpt-5');
+    expect(payload.state).toContain('gpt-5');
     expect(payload.state).not.toContain('live');
     expect(payload.startTimestamp).toBe(1_750_000_000_000);
   });
@@ -71,11 +72,13 @@ describe('presence-mapper', () => {
     expect(stamps[0]).toBe(1_750_000_000_000);
   });
 
-  it('shows the last completed activity under the idle text', () => {
+  it('shows only the model while idle (no last-task line)', () => {
     const config = loadConfig(['--dry-run'], {});
     const payload = mapSnapshotToPresence(
       baseSnapshot({
         kind: 'idle',
+        model: null,
+        provider: null,
         toolName: null,
         toolLabel: null,
         toolEmoji: '💤',
@@ -84,12 +87,24 @@ describe('presence-mapper', () => {
           toolLabel: 'Reading files',
           toolEmoji: '📖',
           atMs: 1_750_000_000_000,
+          model: 'tokenharbor/deepseek-v4.1-flash:free',
+          provider: 'custom:local-(localhost:20128)',
         },
       }),
       config,
     );
     expect(payload.details).toBe(config.display.idleText);
-    expect(payload.state).toBe('Last: 📖 Reading files');
+    expect(payload.state).toBe('deepseek-v4.1-flash');
+    expect(payload.state).not.toContain('Last');
+  });
+
+  it('falls back to the app name while idle without a known model', () => {
+    const config = loadConfig(['--dry-run'], {});
+    const payload = mapSnapshotToPresence(
+      baseSnapshot({ kind: 'idle', model: null, provider: null, lastActivity: null }),
+      config,
+    );
+    expect(payload.state).toBe('Hermes Agent');
   });
 
   it('shows the last used AI model on the small icon while idle', () => {

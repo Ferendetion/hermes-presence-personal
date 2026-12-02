@@ -33,10 +33,44 @@ function describeActivity(
 
 type ActivityKindLike = ActivitySnapshot['kind'];
 
+/**
+ * Mobile clients truncate the state line hard, so the label is shortened:
+ * leading vendor namespaces are dropped and the whole string is capped.
+ */
+function compactModelLabel(label: string | null, max = 20): string | null {
+  if (!label) return null;
+  let out = label.trim();
+  // tokenharbor/deepseek-v4.1-flash:free -> deepseek-v4.1-flash:free
+  const slash = out.lastIndexOf('/');
+  if (slash > 0) {
+    out = out.slice(slash + 1);
+  }
+  // drop pricing tags such as :free / :beta — they add width and no meaning
+  out = out.replace(/:(free|beta|preview|latest)$/i, '');
+  if (out.length > max) {
+    out = `${out.slice(0, max - 1)}…`;
+  }
+  return out;
+}
+
+
 function formatActivityHeading(snapshot: ActivitySnapshot): string {
   const described = describeActivity(snapshot.kind, snapshot.toolLabel, snapshot.toolEmoji);
   if (described) return described;
   return '💤 Idle';
+}
+
+/** `high` / `medium` / `max` — short enough to survive mobile truncation. */
+function compactEffort(effort: string): string {
+  const normalized = effort.trim().toLowerCase();
+  const map: Record<string, string> = {
+    minimal: 'min',
+    minimum: 'min',
+    medium: 'med',
+    maximum: 'max',
+    thinking: 'think',
+  };
+  return map[normalized] ?? normalized.slice(0, 5);
 }
 
 export function mapSnapshotToPresence(
@@ -57,10 +91,15 @@ export function mapSnapshotToPresence(
     snapshot.kind === 'idle' ? display.idleText : detailParts.join(' · '),
   );
 
+  const idleModel = snapshot.kind === 'idle' ? snapshot.lastActivity?.model ?? null : null;
+  const idleProvider = snapshot.kind === 'idle' ? snapshot.lastActivity?.provider ?? null : null;
+
   const stateParts: string[] = [];
   if (snapshot.kind !== 'idle') {
     if (snapshot.model && !privacy.hideModel && !privacy.stealthMode) {
-      const modelLabel = formatModelLabel(snapshot.model, snapshot.provider);
+      const modelLabel = compactModelLabel(
+        formatModelLabel(snapshot.model, snapshot.provider),
+      );
       if (modelLabel) {
         stateParts.push(modelLabel);
       }
@@ -83,24 +122,20 @@ export function mapSnapshotToPresence(
       }
     }
     if (display.showEffort && snapshot.effort && !privacy.stealthMode) {
-      stateParts.push(`${snapshot.effort} effort`);
+      stateParts.push(compactEffort(snapshot.effort));
     }
   }
 
-  const lastActivityText =
-    snapshot.kind === 'idle' && snapshot.lastActivity
-      ? describeActivity(
-          snapshot.lastActivity.kind,
-          snapshot.lastActivity.toolLabel,
-          snapshot.lastActivity.toolEmoji,
-        )
+  const idleModelLabel =
+    snapshot.kind === 'idle' && !privacy.hideModel && !privacy.stealthMode
+      ? compactModelLabel(formatModelLabel(idleModel, idleProvider))
       : null;
 
   const state = truncateField(
     stateParts.length > 0
-      ? stateParts.join(' | ')
-      : lastActivityText
-        ? `Last: ${lastActivityText}`
+      ? stateParts.join(' · ')
+      : idleModelLabel
+        ? idleModelLabel
         : snapshot.kind === 'idle'
           ? 'Hermes Agent'
           : 'Hermes Agent active',
