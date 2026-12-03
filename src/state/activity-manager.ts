@@ -200,13 +200,22 @@ export class ActivityManager {
    * when the Hermes process boots, so session and model switches keep the same elapsed time
    * while a real Hermes restart starts a fresh one.
    */
-  private applyLiveAnchor(candidateMs: number | null | undefined, nowMs: number): number {
+  /**
+   * One timer, never reset. Hermes can report several boot stamps (CLI + Gateway
+   * processes, restarts), so only an *earlier* stamp is adopted — the card can never
+   * jump forward or start a second clock.
+   */
+  private applyAnchor(candidateMs: number | null | undefined, nowMs: number): number {
+    // Ignore clock-skewed future stamps: they would render the timer as a fresh 00:00.
+    if (typeof candidateMs === 'number' && Number.isFinite(candidateMs) && candidateMs > nowMs + 60_000) {
+      return this.resolveSteadyStartMs(null, nowMs);
+    }
     if (typeof candidateMs === 'number' && Number.isFinite(candidateMs)) {
-      if (this.anchorStartedAtMs !== candidateMs) {
+      if (this.anchorStartedAtMs === null || candidateMs < this.anchorStartedAtMs) {
         this.anchorStartedAtMs = candidateMs;
         this.persistAnchor(candidateMs);
       }
-      return candidateMs;
+      return this.anchorStartedAtMs;
     }
     return this.resolveSteadyStartMs(null, nowMs);
   }
@@ -276,7 +285,7 @@ export class ActivityManager {
           inputTokens: matchingSqlite?.inputTokens ?? null,
           outputTokens: matchingSqlite?.outputTokens ?? null,
           activeSessionCount: Math.max(1, sqliteSessions.length),
-          startedAtMs: this.applyLiveAnchor(
+          startedAtMs: this.applyAnchor(
             live.startedAtMs ?? matchingSqlite?.startedAtMs ?? null,
             nowMs,
           ),

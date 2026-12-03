@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · [SemVer](htt
 - Three data sources: Hermes plugin hooks (CLI + Gateway), Gateway event hook, read-only SQLite fallback
   via `node:sqlite`.
 - Per-session model detection with provider prefixes stripped (`custom:local…` → bare model name).
+- Single timer that can never reset: only the earliest Hermes boot stamp is adopted, so extra
+  processes/restarts can no longer start a second clock (delete `presence/anchor.json` to reset it).
 - Reasoning-effort display as a short tag (`medium` → `med`, `high`, `xhigh`) read from the active session,
   falling back to `agent.reasoning_effort`; the state line is compacted so it survives mobile truncation.
 - Idle keeps the AI model (name + icon) without replaying the last task.

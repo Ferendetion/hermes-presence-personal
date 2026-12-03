@@ -152,7 +152,7 @@ describe('ActivityManager', () => {
     expect(second.startedAtMs).toBe(t0);
   });
 
-  it('restarts the timer only when Hermes itself restarts', () => {
+  it('keeps one timer and never jumps to a newer Hermes boot stamp', () => {
     const { home, presenceFile } = makeTempEnv();
     const boot1 = 1_750_000_000_000;
     const boot2 = boot1 + 3_600_000;
@@ -163,33 +163,35 @@ describe('ActivityManager', () => {
     });
     const manager = new ActivityManager(config);
 
-    fs.writeFileSync(
-      presenceFile,
-      JSON.stringify({
-        version: 1,
-        source: 'plugin',
-        event: 'pre_api_request',
-        activity: 'thinking',
-        sessionId: 's1',
-        startedAtMs: boot1,
-        updatedAtMs: boot1 + 1000,
-      }),
-    );
+    const write = (sessionId: string, startedAtMs: number, updatedAtMs: number): void => {
+      fs.writeFileSync(
+        presenceFile,
+        JSON.stringify({
+          version: 1,
+          source: 'plugin',
+          event: 'pre_api_request',
+          activity: 'thinking',
+          sessionId,
+          startedAtMs,
+          updatedAtMs,
+        }),
+      );
+    };
+
+    write('s1', boot1, boot1 + 1000);
     expect(manager.collect(boot1 + 2000).startedAtMs).toBe(boot1);
 
-    fs.writeFileSync(
-      presenceFile,
-      JSON.stringify({
-        version: 1,
-        source: 'plugin',
-        event: 'on_session_start',
-        activity: 'thinking',
-        sessionId: 's2',
-        startedAtMs: boot2,
-        updatedAtMs: boot2 + 1000,
-      }),
-    );
-    expect(manager.collect(boot2 + 2000).startedAtMs).toBe(boot2);
+    // Second Hermes process (or restart) reports a later stamp: the timer must not move.
+    write('s2', boot2, boot2 + 1000);
+    expect(manager.collect(boot2 + 2000).startedAtMs).toBe(boot1);
+
+    // A genuinely earlier stamp wins, so the card can only ever show the oldest clock.
+    write('s3', boot1 - 60_000, boot2 + 3000);
+    expect(manager.collect(boot2 + 4000).startedAtMs).toBe(boot1 - 60_000);
+
+    // Clock-skewed future stamp is ignored instead of restarting the card at 00:00.
+    write('s4', boot2 + 10_000_000, boot2 + 5000);
+    expect(manager.collect(boot2 + 6000).startedAtMs).toBe(boot1 - 60_000);
   });
 
   it('persists the SQLite-mode anchor across companion restarts', () => {
