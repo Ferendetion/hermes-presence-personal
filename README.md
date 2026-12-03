@@ -30,20 +30,24 @@
 
 ## 🚀 Install
 
-### Option 1 — Prebuilt binary (Windows)
+### ⭐ Recommended — paste this on your Hermes Agent
+
+```text
+Clone https://github.com/Ferendetion/hermes-presence-personal anywhere, run `cargo build --release && node scripts/auto-setup.mjs` in it, then tell me the folder.
+```
+
+That one prompt builds the Rust companion, installs and enables the Hermes plugin, starts `hermes-presence-personal.exe`, and auto-relaunches whenever Hermes starts. Discord Desktop must be open.
+
+### Or download the prebuilt binary (Windows)
 
 Download `hermes-presence-personal.exe` from [Releases](https://github.com/Ferendetion/hermes-presence-personal/releases) and run it with Discord Desktop open.
 
-### Option 2 — Build & auto-setup from source
+<details>
+<summary><b>Manual / custom Hermes location</b></summary>
 
-```powershell
-git clone https://github.com/Ferendetion/hermes-presence-personal
-cd hermes-presence-personal
-cargo build --release
-node scripts/auto-setup.mjs
-```
-
-`auto-setup.mjs` installs and enables the Hermes plugin and starts `target\release\hermes-presence-personal.exe` (accepts `HERMES_HOME` if Hermes lives outside `%LOCALAPPDATA%\hermes`; skip with `HERMES_PRESENCE_SKIP_AUTOSETUP=1`).
+`node scripts/auto-setup.mjs` accepts `HERMES_HOME` when Hermes lives outside `%LOCALAPPDATA%\hermes`.
+Skip auto-setup with `HERMES_PRESENCE_SKIP_AUTOSETUP=1`.
+</details>
 
 ---
 
