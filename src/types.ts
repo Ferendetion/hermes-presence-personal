@@ -70,6 +70,8 @@ export interface LiveFeedState {
   iteration?: number;
   errorCode?: string;
   startedAtMs?: number;
+  /** PID of the Hermes process that wrote this feed — used to detect a real restart. */
+  pid?: number;
   updatedAtMs: number;
 }
 

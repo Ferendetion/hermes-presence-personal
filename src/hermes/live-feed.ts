@@ -56,6 +56,7 @@ export function readLiveFeed(
       iteration: typeof parsed.iteration === 'number' ? parsed.iteration : undefined,
       errorCode: typeof parsed.errorCode === 'string' ? parsed.errorCode : undefined,
       startedAtMs: typeof parsed.startedAtMs === 'number' ? parsed.startedAtMs : undefined,
+      pid: typeof parsed.pid === 'number' ? parsed.pid : undefined,
       updatedAtMs: parsed.updatedAtMs,
     };
   } catch (err) {

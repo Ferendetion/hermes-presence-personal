@@ -86,6 +86,7 @@ export class ActivityManager {
   private readonly config: AppConfig;
   private readonly logger?: Logger;
   private anchorStartedAtMs: number | null = null;
+  private anchorPid: number | null = null;
   private readonly anchorFile: string;
   private readonly lastActivityFile: string;
   private lastActivity: LastActivity | null;
@@ -97,7 +98,9 @@ export class ActivityManager {
     this.logger = logger;
     this.anchorFile = path.join(path.dirname(config.presenceFile), 'anchor.json');
     this.lastActivityFile = path.join(path.dirname(config.presenceFile), 'last-activity.json');
-    this.anchorStartedAtMs = this.readPersistedAnchor();
+    const stored = this.readPersistedAnchor();
+    this.anchorStartedAtMs = stored.startedAtMs;
+    this.anchorPid = stored.pid;
     this.lastActivity = this.readPersistedLastActivity();
   }
 
@@ -162,24 +165,31 @@ export class ActivityManager {
     return next;
   }
 
-  private readPersistedAnchor(): number | null {
+  private readPersistedAnchor(): { startedAtMs: number | null; pid: number | null } {
     try {
-      if (!fs.existsSync(this.anchorFile)) return null;
-      const raw = JSON.parse(fs.readFileSync(this.anchorFile, 'utf8')) as { startedAtMs?: unknown };
-      if (typeof raw.startedAtMs === 'number' && Number.isFinite(raw.startedAtMs)) {
-        return raw.startedAtMs;
-      }
+      if (!fs.existsSync(this.anchorFile)) return { startedAtMs: null, pid: null };
+      const raw = JSON.parse(fs.readFileSync(this.anchorFile, 'utf8')) as {
+        startedAtMs?: unknown;
+        pid?: unknown;
+      };
+      return {
+        startedAtMs:
+          typeof raw.startedAtMs === 'number' && Number.isFinite(raw.startedAtMs)
+            ? raw.startedAtMs
+            : null,
+        pid: typeof raw.pid === 'number' ? raw.pid : null,
+      };
     } catch {
       // Ignore corrupt anchor file
     }
-    return null;
+    return { startedAtMs: null, pid: null };
   }
 
-  private persistAnchor(startedAtMs: number): void {
+  private persistAnchor(startedAtMs: number, pid: number | null = this.anchorPid): void {
     try {
       fs.mkdirSync(path.dirname(this.anchorFile), { recursive: true });
       const tmp = `${this.anchorFile}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify({ startedAtMs }), 'utf8');
+      fs.writeFileSync(tmp, JSON.stringify({ startedAtMs, pid }), 'utf8');
       fs.renameSync(tmp, this.anchorFile);
     } catch {
       // Non-fatal: timer keeps working in memory
@@ -205,19 +215,54 @@ export class ActivityManager {
    * processes, restarts), so only an *earlier* stamp is adopted — the card can never
    * jump forward or start a second clock.
    */
-  private applyAnchor(candidateMs: number | null | undefined, nowMs: number): number {
+  private applyAnchor(
+    candidateMs: number | null | undefined,
+    pid: number | null | undefined,
+    nowMs: number,
+  ): number {
+    const hasCandidate = typeof candidateMs === 'number' && Number.isFinite(candidateMs);
     // Ignore clock-skewed future stamps: they would render the timer as a fresh 00:00.
-    if (typeof candidateMs === 'number' && Number.isFinite(candidateMs) && candidateMs > nowMs + 60_000) {
+    if (hasCandidate && (candidateMs as number) > nowMs + 60_000) {
       return this.resolveSteadyStartMs(null, nowMs);
     }
-    if (typeof candidateMs === 'number' && Number.isFinite(candidateMs)) {
-      if (this.anchorStartedAtMs === null || candidateMs < this.anchorStartedAtMs) {
-        this.anchorStartedAtMs = candidateMs;
-        this.persistAnchor(candidateMs);
-      }
+
+    if (!hasCandidate) {
+      return this.resolveSteadyStartMs(null, nowMs);
+    }
+
+    const nextPid = typeof pid === 'number' && pid > 0 ? pid : null;
+
+    // Anchor written by an older version (no pid recorded): adopt the pid, keep the clock.
+    if (this.anchorStartedAtMs !== null && this.anchorPid === null && nextPid !== null) {
+      this.anchorPid = nextPid;
+      this.persistAnchor(this.anchorStartedAtMs, nextPid);
       return this.anchorStartedAtMs;
     }
-    return this.resolveSteadyStartMs(null, nowMs);
+
+    // Same Hermes process (session/agent/model switches included): never move the clock.
+    if (this.anchorPid !== null && nextPid === this.anchorPid) {
+      return this.resolveSteadyStartMs(null, nowMs);
+    }
+
+    // A different process: the timer resets only if the previous one is really gone
+    // (that is a restart). A parallel process (gateway, second CLI, other profile) does not.
+    if (this.anchorPid !== null && nextPid !== null && this.isProcessAlive(this.anchorPid)) {
+      return this.resolveSteadyStartMs(null, nowMs);
+    }
+
+    this.anchorStartedAtMs = candidateMs as number;
+    this.anchorPid = nextPid;
+    this.persistAnchor(this.anchorStartedAtMs, nextPid);
+    return this.anchorStartedAtMs;
+  }
+
+  private isProcessAlive(pid: number): boolean {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Cached reasoning-effort lookup (config.yaml changes are picked up within 5s). */
@@ -287,6 +332,7 @@ export class ActivityManager {
           activeSessionCount: Math.max(1, sqliteSessions.length),
           startedAtMs: this.applyAnchor(
             live.startedAtMs ?? matchingSqlite?.startedAtMs ?? null,
+            live.pid ?? null,
             nowMs,
           ),
           lastActivityAtMs: live.updatedAtMs,

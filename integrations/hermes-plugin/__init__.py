@@ -159,6 +159,7 @@ class _PresenceTracker:
             "model": model or self.last_model,
             "provider": provider or self.last_provider,
             "startedAtMs": self.started_at_ms,
+            "pid": os.getpid(),
             "updatedAtMs": now,
         }
         if tool_name:

@@ -54,5 +54,8 @@ Hermes state.db (read-only) ─────────────────�
 presence/last-activity.json, anchor.json ────────────────────────┘
 ```
 
-Timer origin (`anchor.json`) and the last activity (`last-activity.json`) are persisted so a
-companion restart never resets the counter or loses the idle “Last: …” line.
+Timer origin (`anchor.json`) and the last activity (`last-activity.json`) are persisted, so the
+counter survives companion restarts and session/agent/model switches. The anchor stores the PID of
+the Hermes process that owns it: the timer resets **only** when that process is gone (a real Hermes
+restart). A parallel process — Gateway, a second CLI, another profile — never moves it. Delete
+`anchor.json` to force a reset.

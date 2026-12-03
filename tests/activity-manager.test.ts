@@ -152,10 +152,10 @@ describe('ActivityManager', () => {
     expect(second.startedAtMs).toBe(t0);
   });
 
-  it('keeps one timer and never jumps to a newer Hermes boot stamp', () => {
+  it('keeps the timer across session/agent switches inside the same Hermes process', () => {
     const { home, presenceFile } = makeTempEnv();
-    const boot1 = 1_750_000_000_000;
-    const boot2 = boot1 + 3_600_000;
+    const boot = 1_750_000_000_000;
+    const pid = 4242;
 
     const config = loadConfig(['--dry-run'], {
       HERMES_HOME: home,
@@ -163,7 +163,7 @@ describe('ActivityManager', () => {
     });
     const manager = new ActivityManager(config);
 
-    const write = (sessionId: string, startedAtMs: number, updatedAtMs: number): void => {
+    const write = (sessionId: string, startedAtMs: number, updatedAtMs: number, pidValue = pid): void => {
       fs.writeFileSync(
         presenceFile,
         JSON.stringify({
@@ -174,24 +174,109 @@ describe('ActivityManager', () => {
           sessionId,
           startedAtMs,
           updatedAtMs,
+          pid: pidValue,
         }),
       );
     };
 
-    write('s1', boot1, boot1 + 1000);
-    expect(manager.collect(boot1 + 2000).startedAtMs).toBe(boot1);
+    write('s1', boot, boot + 1000);
+    expect(manager.collect(boot + 2000).startedAtMs).toBe(boot);
 
-    // Second Hermes process (or restart) reports a later stamp: the timer must not move.
-    write('s2', boot2, boot2 + 1000);
-    expect(manager.collect(boot2 + 2000).startedAtMs).toBe(boot1);
+    // Switch session / agent / model: same pid, different stamp -> clock must not move.
+    write('s2', boot + 900_000, boot + 900_001);
+    expect(manager.collect(boot + 900_002).startedAtMs).toBe(boot);
+  });
 
-    // A genuinely earlier stamp wins, so the card can only ever show the oldest clock.
-    write('s3', boot1 - 60_000, boot2 + 3000);
-    expect(manager.collect(boot2 + 4000).startedAtMs).toBe(boot1 - 60_000);
+  it('does not reset when a parallel Hermes process appears', () => {
+    const { home, presenceFile } = makeTempEnv();
+    const boot = 1_750_000_000_000;
+    const livePid = process.pid; // definitely alive => parallel process
 
-    // Clock-skewed future stamp is ignored instead of restarting the card at 00:00.
-    write('s4', boot2 + 10_000_000, boot2 + 5000);
-    expect(manager.collect(boot2 + 6000).startedAtMs).toBe(boot1 - 60_000);
+    const config = loadConfig(['--dry-run'], {
+      HERMES_HOME: home,
+      HERMES_PRESENCE_FILE: presenceFile,
+    });
+    fs.writeFileSync(
+      path.join(home, 'presence-anchor.json'),
+      JSON.stringify({ startedAtMs: boot, pid: livePid }),
+    );
+    fs.renameSync(path.join(home, 'presence-anchor.json'), path.join(path.dirname(presenceFile), 'anchor.json'));
+
+    const manager = new ActivityManager(config);
+    fs.writeFileSync(
+      presenceFile,
+      JSON.stringify({
+        version: 1,
+        source: 'plugin',
+        event: 'pre_api_request',
+        activity: 'thinking',
+        sessionId: 'gw',
+        startedAtMs: boot + 1_200_000,
+        updatedAtMs: boot + 1_200_001,
+        pid: process.pid,
+      }),
+    );
+    expect(manager.collect(boot + 1_200_002).startedAtMs).toBe(boot);
+  });
+
+  it('resets the timer when the Hermes process really restarted', () => {
+    const { home, presenceFile } = makeTempEnv();
+    const boot = 1_750_000_000_000;
+    const deadPid = 0x7ffffff0; // no such process
+
+    const config = loadConfig(['--dry-run'], {
+      HERMES_HOME: home,
+      HERMES_PRESENCE_FILE: presenceFile,
+    });
+    fs.mkdirSync(path.dirname(presenceFile), { recursive: true });
+    fs.writeFileSync(
+      path.join(path.dirname(presenceFile), 'anchor.json'),
+      JSON.stringify({ startedAtMs: boot, pid: deadPid }),
+    );
+
+    const manager = new ActivityManager(config);
+    fs.writeFileSync(
+      presenceFile,
+      JSON.stringify({
+        version: 1,
+        source: 'plugin',
+        event: 'on_session_start',
+        activity: 'thinking',
+        sessionId: 'fresh',
+        startedAtMs: boot + 7_200_000,
+        updatedAtMs: boot + 7_200_001,
+        pid: process.pid,
+      }),
+    );
+    expect(manager.collect(boot + 7_200_002).startedAtMs).toBe(boot + 7_200_000);
+  });
+
+  it('keeps the clock but adopts the pid when the anchor predates pid tracking', () => {
+    const { home, presenceFile } = makeTempEnv();
+    const boot = 1_750_000_000_000;
+
+    const config = loadConfig(['--dry-run'], {
+      HERMES_HOME: home,
+      HERMES_PRESENCE_FILE: presenceFile,
+    });
+    fs.mkdirSync(path.dirname(presenceFile), { recursive: true });
+    fs.writeFileSync(path.join(path.dirname(presenceFile), 'anchor.json'), JSON.stringify({ startedAtMs: boot }));
+
+    const manager = new ActivityManager(config);
+    fs.writeFileSync(
+      presenceFile,
+      JSON.stringify({
+        version: 1,
+        source: 'plugin',
+        event: 'pre_api_request',
+        activity: 'thinking',
+        sessionId: 's',
+        startedAtMs: boot + 5_000_000,
+        updatedAtMs: boot + 5_000_001,
+        pid: process.pid,
+      }),
+    );
+    expect(manager.collect(boot + 5_000_002).startedAtMs).toBe(boot);
   });
 
   it('persists the SQLite-mode anchor across companion restarts', () => {

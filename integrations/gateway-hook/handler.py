@@ -72,6 +72,7 @@ def handle(event_type: str, context: dict[str, Any]) -> None:
         "provider": context.get("provider"),
         "iteration": context.get("iteration"),
         "startedAtMs": _STARTED_AT_MS or now_ms,
+        "pid": os.getpid(),
         "updatedAtMs": now_ms,
     }
     if latest_tool:
