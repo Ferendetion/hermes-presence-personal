@@ -429,9 +429,14 @@ fn mapper_drops_effort_when_disabled() {
 #[test]
 fn mapper_formats_active_presence() {
     let config = load_config(&args_from(&["--dry-run"]), &env_from(&[("PRIVACY_HIDE_MODEL", "false")]));
-    let payload = map_snapshot_to_presence(&base_snapshot(), &config);
+    let mut snap = base_snapshot();
+    snap.profile_name = "project".to_string();
+    snap.effort = Some("high".to_string());
+    let payload = map_snapshot_to_presence(&snap, &config);
     assert!(payload.details.contains("Running terminal command"));
     assert!(payload.state.contains("gpt-5"));
+    assert!(payload.state.contains("high"));
+    assert!(!payload.state.contains("profile:"));
     assert!(!payload.state.contains("live"));
     assert_eq!(payload.start_timestamp, Some(1_750_000_000_000));
 }

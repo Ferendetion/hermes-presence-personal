@@ -148,10 +148,6 @@ pub fn map_snapshot_to_presence(
                 }
             }
         }
-        if snapshot.profile_name != "default" && !snapshot.profile_name.is_empty() && !privacy.stealth_mode
-        {
-            state_parts.push(format!("profile:{}", snapshot.profile_name));
-        }
         if let Some(ref branch) = snapshot.git_branch {
             if !privacy.hide_git_branch && !privacy.stealth_mode {
                 state_parts.push(format!("branch:{branch}"));
