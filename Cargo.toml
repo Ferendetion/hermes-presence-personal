@@ -1,6 +1,6 @@
 [package]
 name = "hermes-presence-personal"
-version = "1.0.0"
+version = "1.5.0"
 edition = "2021"
 description = "Discord Rich Presence companion for Hermes Agent — live activity, model icons, effort, Windows-first"
 license = "MIT"

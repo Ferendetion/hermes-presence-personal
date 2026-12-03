@@ -1,6 +1,6 @@
 {
   "name": "hermes-presence-personal",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "description": "Discord Rich Presence companion for Hermes Agent \u2014 live activity, model icons, effort, Windows-first",
   "type": "module",
   "scripts": {
