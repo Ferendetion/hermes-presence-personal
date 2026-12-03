@@ -72,9 +72,14 @@ def _maybe_autostart_companion() -> None:
         return
 
     companion_dir = Path(companion_dir_raw)
-    entrypoint = companion_dir / "dist" / "index.js"
-    # .env is optional: the companion ships a shared default Discord Application ID.
-    if not entrypoint.exists():
+    bin_name = "hermes-presence-personal.exe" if os.name == "nt" else "hermes-presence-personal"
+    rust_bin = companion_dir / "target" / "release" / bin_name
+    node_entry = companion_dir / "dist" / "index.js"
+    if rust_bin.exists():
+        cmd = [str(rust_bin)]
+    elif node_entry.exists():
+        cmd = ["node", str(node_entry)]
+    else:
         return
 
     pid_file = _resolve_hermes_home() / "presence" / "companion.pid"
@@ -109,7 +114,7 @@ def _maybe_autostart_companion() -> None:
             kwargs["creationflags"] = 0x08000000 | 0x00000008  # CREATE_NO_WINDOW | DETACHED_PROCESS
         else:
             kwargs["start_new_session"] = True
-        proc = subprocess.Popen(["node", str(entrypoint)], **kwargs)
+        proc = subprocess.Popen(cmd, **kwargs)
         pid_file.write_text(str(proc.pid), encoding="utf-8")
     except Exception:
         pass

@@ -4,14 +4,13 @@
   "description": "Discord Rich Presence companion for Hermes Agent \u2014 live activity, model icons, effort, Windows-first",
   "type": "module",
   "scripts": {
-    "build": "tsc",
-    "start": "node dist/index.js",
-    "dev": "tsx src/index.ts",
-    "dry-run": "tsx src/index.ts --dry-run --verbose",
+    "build": "cargo build --release",
+    "start": "cargo run --release --",
+    "dev": "cargo run --",
+    "dry-run": "cargo run -- --dry-run --verbose",
     "setup": "node scripts/auto-setup.mjs",
     "postinstall": "node scripts/auto-setup.mjs",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "cargo test"
   },
   "keywords": [
     "hermes-agent",

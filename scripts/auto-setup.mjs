@@ -55,9 +55,9 @@ function run(command, args, options = {}) {
 }
 
 // 1. Build
-const build = run('npm', ['run', 'build'], { cwd: repoRoot });
+const build = run('cargo', ['build', '--release'], { cwd: repoRoot });
 if (build.status !== 0) {
-  log('build failed; fix the errors above and run "npm run setup" again.');
+  log('build failed; fix the errors above and run "cargo build --release" again.');
   process.exit(build.status ?? 1);
 }
 
@@ -94,7 +94,8 @@ if (enable.status === 0) {
 }
 
 // 4. Start the companion in the background (single instance)
-const entrypoint = path.join(repoRoot, 'dist', 'index.js');
+const binName = isWindows ? 'hermes-presence-personal.exe' : 'hermes-presence-personal';
+const entrypoint = path.join(repoRoot, 'target', 'release', binName);
 const pidFile = path.join(hermesHome, 'presence', 'companion.pid');
 if (fs.existsSync(entrypoint)) {
   let alreadyRunning = false;
@@ -111,7 +112,7 @@ if (fs.existsSync(entrypoint)) {
   if (alreadyRunning) {
     log('companion already running');
   } else {
-    const child = spawn(process.execPath, [entrypoint], {
+    const child = spawn(entrypoint, [], {
       cwd: repoRoot,
       detached: true,
       stdio: 'ignore',
