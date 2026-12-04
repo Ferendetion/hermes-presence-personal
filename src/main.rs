@@ -3,9 +3,11 @@ use hermes_presence_personal::config::{
 };
 use hermes_presence_personal::discord::presence_mapper::map_snapshot_to_presence;
 use hermes_presence_personal::discord::rpc_client::DiscordRpcManager;
+use hermes_presence_personal::hermes::live_feed::read_best_live_feed;
 use hermes_presence_personal::logger::Logger;
 use hermes_presence_personal::state::activity_manager::{ActivityManager, now_ms};
 use hermes_presence_personal::state::pause::{is_paused, set_paused};
+use hermes_presence_personal::types::{ActivityKind, AppConfig};
 use serde_json::{Map, Value, json};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -50,6 +52,99 @@ fn is_pid_alive(pid: u32) -> bool {
         fn kill(pid: i32, sig: i32) -> i32;
     }
     unsafe { kill(pid as i32, 0) == 0 }
+}
+
+#[cfg(windows)]
+fn is_hermes_app_running() -> bool {
+    const TH32CS_SNAPPROCESS: u32 = 0x00000002;
+    const INVALID_HANDLE_VALUE: isize = -1;
+
+    #[repr(C)]
+    struct ProcessEntry32W {
+        dw_size: u32,
+        cnt_usage: u32,
+        th32_process_id: u32,
+        th32_default_heap_id: usize,
+        th32_module_id: u32,
+        cnt_threads: u32,
+        th32_parent_process_id: u32,
+        pc_pri_class_base: i32,
+        dw_flags: u32,
+        sz_exe_file: [u16; 260],
+    }
+
+    extern "system" {
+        fn CreateToolhelp32Snapshot(flags: u32, th32_process_id: u32) -> isize;
+        fn Process32FirstW(snapshot: isize, lppe: *mut ProcessEntry32W) -> i32;
+        fn Process32NextW(snapshot: isize, lppe: *mut ProcessEntry32W) -> i32;
+        fn CloseHandle(object: isize) -> i32;
+    }
+
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snap == 0 || snap == INVALID_HANDLE_VALUE {
+            return false;
+        }
+        let mut entry: ProcessEntry32W = std::mem::zeroed();
+        entry.dw_size = std::mem::size_of::<ProcessEntry32W>() as u32;
+        let mut found = false;
+        if Process32FirstW(snap, &mut entry) != 0 {
+            loop {
+                let len = entry
+                    .sz_exe_file
+                    .iter()
+                    .position(|&c| c == 0)
+                    .unwrap_or(entry.sz_exe_file.len());
+                let name = String::from_utf16_lossy(&entry.sz_exe_file[..len]);
+                if name.eq_ignore_ascii_case("hermes.exe")
+                    || name.eq_ignore_ascii_case("hermes-acp.exe")
+                {
+                    found = true;
+                    break;
+                }
+                if Process32NextW(snap, &mut entry) == 0 {
+                    break;
+                }
+            }
+        }
+        CloseHandle(snap);
+        found
+    }
+}
+
+#[cfg(not(windows))]
+fn is_hermes_app_running() -> bool {
+    true
+}
+
+fn is_hermes_active(config: &AppConfig, now: i64) -> bool {
+    if config.dry_run
+        || std::env::var("HERMES_ALWAYS_ON").ok().as_deref() == Some("1")
+    {
+        return true;
+    }
+    if is_hermes_app_running() {
+        return true;
+    }
+    // Headless gateway / CLI hook (non-desktop): keep active while a non-idle feed is fresh.
+    if let Some(feed) = read_best_live_feed(
+        &config.hermes_home,
+        &config.presence_file,
+        config.live_feed_ttl_seconds,
+        now,
+        None,
+    ) {
+        if feed.activity != ActivityKind::Idle
+            && feed.platform.as_deref() != Some("desktop")
+            && feed
+                .pid
+                .map(|p| p > 0 && is_pid_alive(p as u32))
+                .unwrap_or(true)
+        {
+            return true;
+        }
+    }
+    false
 }
 
 struct InstanceLock {
@@ -244,10 +339,33 @@ fn main() {
         std::process::exit(0);
     }
 
-    rpc_manager.start();
+    let mut hermes_active_state = is_hermes_active(&config, now_ms());
+    if hermes_active_state {
+        rpc_manager.start();
+    } else {
+        logger.info("Hermes is not open — waiting in standby for Hermes to launch", None);
+    }
 
     let mut paused_state = false;
     let mut tick = |activity_manager: &mut ActivityManager, rpc_manager: &mut DiscordRpcManager| {
+        let now = now_ms();
+        let hermes_active = is_hermes_active(&config, now);
+        if !hermes_active {
+            if hermes_active_state {
+                hermes_active_state = false;
+                logger.info("Hermes closed — clearing Discord activity", None);
+                rpc_manager.disconnect();
+                activity_manager.reset_session_anchor(None);
+            }
+            return;
+        }
+        if !hermes_active_state {
+            hermes_active_state = true;
+            logger.info("Hermes opened — activating Discord presence", None);
+            activity_manager.reset_session_anchor(Some(now));
+            rpc_manager.start();
+        }
+
         rpc_manager.maybe_reconnect();
         let paused = is_paused(&config.presence_file);
         if paused != paused_state {
@@ -262,7 +380,6 @@ fn main() {
         if paused {
             return;
         }
-        let now = now_ms();
         let snapshot = activity_manager.collect(now);
         let payload = map_snapshot_to_presence(&snapshot, &config);
         rpc_manager.update_presence(&payload, now);

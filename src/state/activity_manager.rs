@@ -1,5 +1,5 @@
 use crate::hermes::effort::{EffortSource, read_effort};
-use crate::hermes::live_feed::read_live_feed;
+use crate::hermes::live_feed::read_best_live_feed;
 use crate::hermes::sqlite_monitor::scan_all_profile_databases;
 use crate::hermes::tool_classifier::classify_tool;
 use crate::logger::Logger;
@@ -137,6 +137,7 @@ pub struct ActivityManager {
     last_activity: Option<LastActivity>,
     effort_cache: Option<String>,
     effort_cache_at_ms: i64,
+    reopened_at_ms: Option<i64>,
 }
 
 impl ActivityManager {
@@ -157,7 +158,14 @@ impl ActivityManager {
             last_activity,
             effort_cache: None,
             effort_cache_at_ms: 0,
+            reopened_at_ms: None,
         }
+    }
+
+    pub fn reset_session_anchor(&mut self, reopened_at_ms: Option<i64>) {
+        self.anchor_started_at_ms = None;
+        self.reopened_at_ms = reopened_at_ms;
+        let _ = fs::remove_file(&self.anchor_file);
     }
 
     fn read_persisted_last_activity(path: &Path) -> Option<LastActivity> {
@@ -282,12 +290,18 @@ impl ActivityManager {
     }
 
     pub fn collect(&mut self, now: i64) -> ActivitySnapshot {
-        let live = read_live_feed(
+        let live = read_best_live_feed(
+            &self.config.hermes_home,
             &self.config.presence_file,
             self.config.live_feed_ttl_seconds,
             now,
             self.logger.as_ref(),
-        );
+        )
+        .filter(|l| {
+            self.reopened_at_ms
+                .map(|min_ts| l.updated_at_ms >= min_ts)
+                .unwrap_or(true)
+        });
 
         let sqlite_sessions = scan_all_profile_databases(
             &self.config.hermes_home,
@@ -400,7 +414,15 @@ impl ActivityManager {
         }
 
         if let Some(ref sql) = matching_sqlite {
-            let kind = infer_kind_from_sqlite(sql, now);
+            let stale_after_reopen = self
+                .reopened_at_ms
+                .map(|min_ts| sql.last_activity_at_ms < min_ts)
+                .unwrap_or(false);
+            let kind = if stale_after_reopen {
+                ActivityKind::Idle
+            } else {
+                infer_kind_from_sqlite(sql, now)
+            };
             let tool_meta = sql
                 .latest_tool_name
                 .as_deref()

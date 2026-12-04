@@ -17,16 +17,21 @@ from typing import Any, Optional
 
 
 def _resolve_hermes_home() -> Path:
+    """Root Hermes home (shared by every profile) — the presence dir must never split per profile."""
     env_home = os.environ.get("HERMES_HOME", "").strip()
+    root: Optional[Path] = None
     if env_home:
-        return Path(env_home).expanduser().resolve()
-    if os.name == "nt":
+        candidate = Path(env_home).expanduser()
+        root = candidate.parent.parent if candidate.parent.name.lower() == "profiles" else candidate
+    elif os.name == "nt":
         local_app_data = os.environ.get("LOCALAPPDATA", "").strip()
         if local_app_data:
             win_home = Path(local_app_data) / "hermes"
             if win_home.exists():
-                return win_home
-    return Path.home() / ".hermes"
+                root = win_home
+    if root is None:
+        root = Path.home() / ".hermes"
+    return root.resolve()
 
 
 def _resolve_presence_file() -> Path:
@@ -34,6 +39,14 @@ def _resolve_presence_file() -> Path:
     if custom:
         return Path(custom).expanduser().resolve()
     return _resolve_hermes_home() / "presence" / "live-state.json"
+
+
+def _resolve_companion_home() -> Path:
+    """Companion state dir. Desktops append ``\\profiles\\<name>`` to HERMES_HOME; both must agree."""
+    env = os.environ.get("HERMES_PRESENCE_HOME", "").strip()
+    if env:
+        return Path(env).expanduser().resolve()
+    return _resolve_hermes_home() / "presence"
 
 
 def _write_state(payload: dict[str, Any]) -> None:
@@ -56,6 +69,19 @@ def _is_pid_alive(pid: int) -> bool:
         return True
     except OSError:
         return False
+
+
+_LAST_LIVENESS_CHECK_MS = 0
+
+
+def _ensure_companion_alive(force: bool = False) -> None:
+    """Re-launch the companion if it died (throttled: no spawn storm on hook bursts)."""
+    global _LAST_LIVENESS_CHECK_MS
+    now = _now_ms()
+    if not force and now - _LAST_LIVENESS_CHECK_MS < 15_000:
+        return
+    _LAST_LIVENESS_CHECK_MS = now
+    _maybe_autostart_companion()
 
 
 def _maybe_autostart_companion() -> None:
@@ -82,7 +108,7 @@ def _maybe_autostart_companion() -> None:
     else:
         return
 
-    pid_file = _resolve_hermes_home() / "presence" / "companion.pid"
+    pid_file = _resolve_companion_home() / "companion.pid"
     lock_file = pid_file.with_name("companion.lock")
     pid_file.parent.mkdir(parents=True, exist_ok=True)
 
@@ -177,6 +203,7 @@ class _PresenceTracker:
         except Exception:
             # Never interfere with Hermes agent execution
             pass
+        _ensure_companion_alive()
 
 
 def register(ctx: Any) -> None:

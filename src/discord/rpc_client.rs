@@ -353,13 +353,17 @@ impl DiscordRpcManager {
         }
     }
 
-    pub fn stop(&mut self) {
-        self.stopped = true;
+    pub fn disconnect(&mut self) {
         self.next_reconnect_at_ms = 0;
         if self.connected {
             self.clear_presence();
         }
         self.transport = None;
         self.connected = false;
+    }
+
+    pub fn stop(&mut self) {
+        self.stopped = true;
+        self.disconnect();
     }
 }

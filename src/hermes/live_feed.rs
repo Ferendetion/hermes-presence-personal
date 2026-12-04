@@ -44,3 +44,39 @@ pub fn read_live_feed(
     }
     Some(parsed)
 }
+
+pub fn read_best_live_feed(
+    hermes_home: &str,
+    primary_file: &str,
+    ttl_seconds: u64,
+    now_ms: i64,
+    logger: Option<&Logger>,
+) -> Option<LiveFeedState> {
+    let mut best = read_live_feed(primary_file, ttl_seconds, now_ms, logger);
+
+    let profiles_dir = Path::new(hermes_home).join("profiles");
+    if let Ok(entries) = fs::read_dir(&profiles_dir) {
+        for entry in entries.flatten() {
+            if !entry.file_type().map(|ft| ft.is_dir()).unwrap_or(false) {
+                continue;
+            }
+            let candidate = entry.path().join("presence").join("live-state.json");
+            if let Some(cand_str) = candidate.to_str() {
+                if cand_str == primary_file {
+                    continue;
+                }
+                if let Some(feed) = read_live_feed(cand_str, ttl_seconds, now_ms, logger) {
+                    let take = match best {
+                        None => true,
+                        Some(ref cur) => feed.updated_at_ms > cur.updated_at_ms,
+                    };
+                    if take {
+                        best = Some(feed);
+                    }
+                }
+            }
+        }
+    }
+
+    best
+}

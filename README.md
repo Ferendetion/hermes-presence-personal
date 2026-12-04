@@ -25,6 +25,7 @@
 | 🕘 **Idle that still shows context** | While idle the card keeps the AI model (name + icon); the last task is not repeated. |
 | 🔌 **Three data sources** | Hermes plugin (CLI + Gateway), Gateway hook, and a read-only SQLite fallback (`rusqlite`). |
 | 🔒 **Nothing private goes out** | Only a status line and a timer — never prompts, responses, arguments, or file paths. |
+| 🔄 **Follows Hermes itself** | Discord shows the activity while Hermes is running and clears it when Hermes quits; reopening Hermes brings it back with a fresh timer. |
 
 ---
 
@@ -69,6 +70,8 @@ Skip auto-setup with `HERMES_PRESENCE_SKIP_AUTOSETUP=1`.
 - Rust toolchain (`cargo` + `rustc`, `x86_64-pc-windows-gnu` or `msvc`) when building from source
 - Discord **Desktop** running on the same machine
 - Hermes Agent v0.21+ (older versions fall back to SQLite)
+
+The companion auto-detects Hermes (`Hermes.exe` / `hermes.exe`): it activates presence when Hermes starts and clears it when Hermes quits. Set `HERMES_ALWAYS_ON=1` to keep it active without Hermes (headless/hosted feeds).
 </details>
 
 ---
